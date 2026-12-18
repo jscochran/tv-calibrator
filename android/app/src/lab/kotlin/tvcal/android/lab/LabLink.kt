@@ -20,10 +20,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.app.PrefKeys
 import tvcal.android.app.Prefs
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.CameraReading
+import tvcal.kit.msg
 import java.io.IOException
 import java.net.ConnectException
 import java.net.HttpURLConnection
@@ -139,20 +142,21 @@ class LabLink(
 ) {
     companion object {
         const val DEFAULT_PORT = 8765
-        const val DEFAULT_NAME = "your computer"
-        const val UNREACHABLE =
-            "Couldn't reach the computer. Check that TV Calibrator is open on it and both are on the same Wi-Fi."
-        const val NOT_ACCEPTED = "The computer didn't accept the code."
-        const val BAD_ADDRESS = "That address doesn't look right."
+        val DEFAULT_NAME: String get() = AppText.get(R.string.lab_default_computer_name)
+        val UNREACHABLE: String get() = AppText.get(R.string.lab_couldnt_reach_computer)
+        val NOT_ACCEPTED: String get() = AppText.get(R.string.lab_computer_didnt_accept_code)
+        val BAD_ADDRESS: String get() = AppText.get(R.string.lab_bad_address)
         /** Swift JSONSerialization's localizedDescription for a body that isn't JSON (e.g. an HTML page). */
-        const val NOT_JSON = "The data couldn't be read because it isn't in the correct format."
+        val NOT_JSON: String get() = AppText.get(R.string.data_wrong_format)
 
         /** Pauses (Swift: 120 ms while following the computer, 1 s after an error or without a pairing). */
         const val POLL_MS = 120L
         const val RETRY_MS = 1_000L
 
-        fun timeoutText(host: String, port: Int): String =
-            "No answer from $host:$port. Check the computer's firewall and that both are on the same Wi-Fi."
+        fun timeoutText(host: String, port: Int): String = AppText.text(timeoutMessage(host, port))
+
+        /** [timeoutText] as a message (port as his code wrote it). */
+        private fun timeoutMessage(host: String, port: Int): String = msg("lab_no_answer_computer", host, port)
 
         /**
          * A typed computer address: "10.0.1.67", "10.0.1.67:8766", "http://pc.local:8765/", "[fe80::1]:8765".
@@ -215,11 +219,14 @@ class LabLink(
         }
 
         /** Swift `error.localizedDescription` for the URLSession errors a phone on the LAN meets. */
-        fun describe(e: Exception): String = when (e) {
-            is ConnectException, is NoRouteToHostException -> "Could not connect to the server."
-            is UnknownHostException -> "A server with the specified hostname could not be found."
-            is SocketTimeoutException -> "The request timed out."
-            is IOException -> e.message?.takeIf { it.isNotBlank() } ?: "The network connection was lost."
+        fun describe(e: Exception): String = AppText.text(reason(e))
+
+        /** [describe] as a message, for what is kept on screen ([lastError]). */
+        private fun reason(e: Exception): String = when (e) {
+            is ConnectException, is NoRouteToHostException -> msg("net_could_not_connect")
+            is UnknownHostException -> msg("net_hostname_not_found")
+            is SocketTimeoutException -> msg("net_request_timed_out")
+            is IOException -> e.message?.takeIf { it.isNotBlank() } ?: msg("net_connection_lost")
             else -> e.message?.takeIf { it.isNotBlank() } ?: e.toString()
         }
 
@@ -248,12 +255,22 @@ class LabLink(
         private set
     var token: String? by mutableStateOf(null)
         private set
-    var macName: String by mutableStateOf(DEFAULT_NAME)
-        private set
+    /** The computer's name: the one it sent, or "your computer" in the app's language until then. */
+    var macName: String
+        get() = AppText.text(macNameMade)
+        private set(value) {
+            macNameMade = value
+        }
+    private var macNameMade: String by mutableStateOf(msg("lab_default_computer_name"))
     var connected: Boolean by mutableStateOf(false)
         private set
-    var lastError: String by mutableStateOf("")
-        private set
+    /** Why the last poll failed ("" when it worked), in the app's language, also after the language changes. */
+    var lastError: String
+        get() = AppText.text(lastErrorMade)
+        private set(value) {
+            lastErrorMade = value
+        }
+    private var lastErrorMade: String by mutableStateOf("")
     var readingsSent: Int by mutableIntStateOf(0)
         private set
 
@@ -268,7 +285,7 @@ class LabLink(
         val p = prefs.int(PrefKeys.LAB_PORT, 0)
         port = if (p == 0) DEFAULT_PORT else p
         token = prefs.string(PrefKeys.LAB_TOKEN)
-        macName = prefs.string(PrefKeys.LAB_MAC_NAME) ?: DEFAULT_NAME
+        macName = prefs.string(PrefKeys.LAB_MAC_NAME) ?: msg("lab_default_computer_name")
     }
 
     val isPaired: Boolean get() = host != null && token != null
@@ -414,7 +431,7 @@ class LabLink(
                 json.parseToJsonElement(r.body)
             } catch (e: Exception) {
                 connected = false
-                lastError = NOT_JSON
+                lastError = msg("data_wrong_format")
                 return RETRY_MS
             }
             val obj = element as? JsonObject ?: return RETRY_MS
@@ -436,7 +453,7 @@ class LabLink(
             throw e
         } catch (e: Exception) {
             connected = false
-            lastError = if (e is SocketTimeoutException) timeoutText(host, port) else describe(e)
+            lastError = if (e is SocketTimeoutException) timeoutMessage(host, port) else reason(e)
             RETRY_MS
         }
     }
@@ -474,7 +491,8 @@ class LabLink(
             put("lens", reading.settings.lens ?: "")
             reading.settings.aperture?.let { put("aperture", it) }
         } else {
-            put("error", problem ?: "No reading.")
+            // What goes to the lab tool is English, whatever the phone's language (the camera's messages too).
+            put("error", AppText.english(problem ?: "No reading."))
         }
     }
 
@@ -498,6 +516,7 @@ class LabLink(
     /** Sends a line to the lab tool's phone.log, for troubleshooting (only while connected). */
     fun sendLog(line: String) {
         if (!connected) return
-        scope.launch { post("/api/phone/log", buildJsonObject { put("line", line); put("model", device.model) }) }
+        val english = AppText.english(line)
+        scope.launch { post("/api/phone/log", buildJsonObject { put("line", english); put("model", device.model) }) }
     }
 }

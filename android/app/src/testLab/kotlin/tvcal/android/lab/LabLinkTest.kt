@@ -60,6 +60,8 @@ class LabLinkTest {
         override val settings = CameraSettings()
         override val capturedSize = ""
         var answer: Pair<CameraReading?, String?> = reading() to null
+        /** Thrown by [measure] instead of answering. */
+        var fails: Exception? = null
         var measureMs = 0L
         var measures = 0
         override fun log(line: String) { onLog?.invoke("camera: $line") }
@@ -69,6 +71,7 @@ class LabLinkTest {
         override suspend fun measure(): Pair<CameraReading?, String?> {
             measures++
             if (measureMs > 0) delay(measureMs)
+            fails?.let { throw it }
             return answer
         }
     }
@@ -91,6 +94,8 @@ class LabLinkTest {
         var seq = 0L
         var measure = 1_000L
         val requests = mutableListOf<Req>()
+        /** The bodies as they came over the wire (path to JSON text), in order. */
+        val wire = mutableListOf<Pair<String, String>>()
         /** Throws this instead of answering (unreachable / timeout), by host. */
         val failHosts = mutableMapOf<String, Exception>()
         var failAll: Exception? = null
@@ -112,6 +117,7 @@ class LabLinkTest {
             val query = parseQs(raw)
             val body = json?.let { Json.parseToJsonElement(it).jsonObject }
             requests += Req(method, path, query, raw, body)
+            if (json != null) wire += path to json
             if (path == "/api/phone/pair") {
                 if (body?.get("code")?.jsonPrimitive?.content?.trim() != code) {
                     return LabResponse(403, """{"error": "That code doesn't match. Check the code shown in TV Calibrator on the computer."}""")
@@ -377,8 +383,64 @@ class LabLinkTest {
         val b = tool.of("/api/phone/reading").single().body!!
         assertEquals(setOf("seq", "ok", "model", "name", "android", "error"), b.keys)
         assertEquals("false", b["ok"]!!.jsonPrimitive.content)
-        assertEquals(CameraMeter.TOO_BRIGHT, b.str("error"))
+        assertEquals("Too bright for the camera. Move the phone a little further from the TV.", b.str("error"))
         assertEquals(0, lab.readingsSent)
+        lab.stop()
+    }
+
+    /** Every camera message reaches the lab tool as the sentence, in English: never a name or a marker. */
+    @Test fun everyCameraMessageGoesOutAsItsEnglishSentence() = runTest {
+        val english = listOf(
+            CameraMeter.UNAVAILABLE to "The Android camera meter isn't ready yet - try the demo TV.",
+            CameraMeter.OFF to "The camera is off.",
+            CameraMeter.PERMISSION to
+                "TV Calibrator needs the camera to measure the TV. Allow it in Settings > Apps > TV Calibrator > Permissions > Camera.",
+            CameraMeter.STARTING to "Starting the camera…",
+            CameraMeter.COVER to "Cover the lens and measure the darkness once.",
+            CameraMeter.READY_TO_MEASURE to "Ready to measure.",
+            CameraMeter.MEASURING_DARK to "Measuring with the lens covered…",
+            CameraMeter.NO_PHOTO_RETRY to "Couldn't take a photo. Try again.",
+            CameraMeter.DARK_STRONG to "Still seeing light. Lay the phone screen-up on a table, so the camera on the back is " +
+                "pressed flat against it, and try again.",
+            CameraMeter.DARK_LEAK to "Some light is still getting in. A fingertip isn't enough: lay the phone screen-up on a " +
+                "table, so the camera on the back is pressed flat against it, and try again.",
+            CameraMeter.READY_POINT to "Ready. Point the box at the centre of the TV.",
+            CameraMeter.NOT_READY to "The camera isn't ready.",
+            CameraMeter.NO_PHOTO to "The phone couldn't take a photo.",
+            CameraMeter.TOO_BRIGHT to "Too bright for the camera. Move the phone a little further from the TV.",
+            CameraMeter.NO_EXPOSURE to "Couldn't find a good exposure for this patch.",
+            CameraMeter.SETUP_FAILED to "Couldn't set up the camera.",
+        )
+        for ((i, pair) in english.withIndex()) {
+            val (problem, sentence) = pair
+            val tool = FakeLabTool()
+            // the odd ones throw it, as a camera that fails inside measure() does
+            val camera = FakeCamera().apply { if (i % 2 == 0) answer = null to problem else fails = IllegalStateException(problem) }
+            val lab = newLink(tool, camera = camera)
+            lab.pair("10.0.1.67", "4821")
+            runCurrent()
+            val sent = tool.wire.single { it.first == "/api/phone/reading" }.second
+            println("WIRE /api/phone/reading $sent")
+            assertFalse(sent, sent.any { it == '\u0001' || it == '\u001F' || it == '\u0004' })
+            assertEquals(sentence, Json.parseToJsonElement(sent).jsonObject.str("error"))
+            lab.stop()
+        }
+    }
+
+    /** A camera log line goes to the lab tool's phone.log in English, with the camera's messages as sentences. */
+    @Test fun aCameraLogLineGoesOutInEnglish() = runTest {
+        val tool = FakeLabTool()
+        val camera = FakeCamera(ready_ = false)
+        val lab = newLink(tool, camera = camera)
+        lab.start()
+        lab.pair("10.0.1.67", "4821")
+        runCurrent()
+        camera.log("Setup failed: " + CameraMeter.SETUP_FAILED)
+        runCurrent()
+        val sent = tool.wire.single { it.first == "/api/phone/log" }.second
+        println("WIRE /api/phone/log $sent")
+        assertFalse(sent, sent.any { it == '\u0001' || it == '\u001F' || it == '\u0004' })
+        assertEquals("camera: Setup failed: Couldn't set up the camera.", Json.parseToJsonElement(sent).jsonObject.str("line"))
         lab.stop()
     }
 

@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.camera.Camera2Meter
 import tvcal.android.camera.CameraMeter
@@ -492,7 +493,8 @@ fun CameraSetupView(
                                     LinkButton(
                                         "Share the log",
                                         onClick = {
-                                            val header = "Camera log · ${profiles.model} · ${profiles.profileLabel}"
+                                            // The shared log is English, like its lines (as anyone reading a bug report expects).
+                                            val header = "Camera log · ${profiles.model} · ${AppText.english(profiles.profileLabelMessage)}"
                                             shareText(
                                                 context,
                                                 (listOf(header) + camera.logLines).joinToString("\n"),

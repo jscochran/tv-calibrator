@@ -7,6 +7,7 @@ import tvcal.kit.Mat3
 import tvcal.kit.Point2
 import tvcal.kit.ProfileStats
 import tvcal.kit.Vec3
+import tvcal.kit.msg
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -76,7 +77,7 @@ object ProvisionalProfile {
     const val MARGIN_DE = 4.0
 
     /** "<device> (approximate: phone's own colour data)". */
-    fun name(deviceName: String): String = "$deviceName (approximate: phone's own colour data)"
+    fun name(deviceName: String): String = msg("profile_name_approximate_data", deviceName)
 
     /**
      * DNG SDK illuminant temperatures (K) for a Camera2/EXIF illuminant code (dng_camera_profile.cpp,

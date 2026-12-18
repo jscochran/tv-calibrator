@@ -1265,7 +1265,7 @@ private fun FinderFinding(guided: GuidedController, haveBase: Boolean, step: Int
         style = Fonts.captionBrand.secondary(),
     )
     val phase = guided.runner.phase
-    if (phase is SweepRunner.Phase.Failed) TipRow(TipTone.LIMIT, phase.text)
+    if (phase is SweepRunner.Phase.Failed) TipRow(TipTone.LIMIT, phase.shown)
     if (running) MeasuringCard(runner = guided.runner, file = guided.finderFile, mode = guided.mode)
     Card(spacing = 0.dp) {
         FinderStatusRow(

@@ -725,7 +725,7 @@ private fun GuidedWrongVideo(file: String, mode: SignalMode, why: String, replay
 
 /** The runner's failure text, if its last sweep failed. */
 private fun failureOf(guided: GuidedController): String? =
-    (guided.runner.phase as? SweepRunner.Phase.Failed)?.text
+    (guided.runner.phase as? SweepRunner.Phase.Failed)?.shown
 
 // MARK: - 2 + 7. Before / after
 

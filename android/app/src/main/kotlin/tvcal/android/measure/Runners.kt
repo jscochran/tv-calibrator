@@ -12,6 +12,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.CameraXYZMeter
 import tvcal.kit.Guided
@@ -27,8 +28,9 @@ import tvcal.kit.PatternSequence
 import tvcal.kit.Sweep
 import tvcal.kit.SweepEvent
 import tvcal.kit.Vec3
+import tvcal.kit.msg
 
-/** Swift `error.localizedDescription`: MeasureError's own text, else the exception's message. */
+/** Swift `error.localizedDescription`: MeasureError's own text, else the exception's message (kept as made). */
 private fun describe(e: Throwable): String = e.message ?: e.toString()
 
 /**
@@ -43,7 +45,10 @@ class SweepRunner(private val scope: CoroutineScope) {
         data object Measuring : Phase()
         data object Done : Phase()
         data object Cancelled : Phase()
-        data class Failed(val text: String) : Phase()
+        /** [text] as the sweep made it (a message stays a message); [shown] is it in the app's language. */
+        data class Failed(val text: String) : Phase() {
+            val shown: String get() = AppText.text(text)
+        }
     }
 
     data class PatchProgress(
@@ -180,7 +185,7 @@ class SweepRunner(private val scope: CoroutineScope) {
          * A missed reading means the camera took no usable photo (it isn't ready, it was taken by another app or is
          * reopening after the app was in the background), never that it's aimed off the screen.
          */
-        const val NO_READINGS = "The camera isn't taking photos. If another app is using the camera, close it."
+        val NO_READINGS = msg("camera_not_taking_photos")
 
         /**
          * The camera's problem text, or null. [cameraRunning] null: no camera (demo TV), only misses count.
@@ -190,7 +195,7 @@ class SweepRunner(private val scope: CoroutineScope) {
         fun cameraProblem(cameraRunning: Boolean?, cameraMessage: String?, missed: Int): String? {
             if (cameraRunning == false) {
                 val own = cameraMessage?.trim().orEmpty()
-                return if (own.isEmpty() || own == CameraMeter.OFF) CameraMeter.OFF else "${CameraMeter.OFF} $own"
+                return if (own.isEmpty() || own == CameraMeter.OFF) CameraMeter.OFF else msg("camera_off_with_reason", own)
             }
             return if (missed >= MISS_LIMIT) NO_READINGS else null
         }

@@ -7,6 +7,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.kit.CameraProfile
 import tvcal.kit.ColourMenu
 import tvcal.kit.Measurements
@@ -54,14 +56,14 @@ enum class GuideStep(val rawValue: String) {
     val id: String get() = rawValue
     val label: String
         get() = when (this) {
-            SETUP -> "Set up"
-            BEFORE -> "Before"
-            BRIGHT -> "Bright end"
-            DARK -> "Dark end"
-            CHECK -> "Check"
-            COLOURS -> "Colours"
-            AFTER -> "After"
-            FINE -> "Fine-tune"
+            SETUP -> AppText.get(R.string.step_setup)
+            BEFORE -> AppText.get(R.string.step_before)
+            BRIGHT -> AppText.get(R.string.step_bright)
+            DARK -> AppText.get(R.string.step_dark)
+            CHECK -> AppText.get(R.string.step_check)
+            COLOURS -> AppText.get(R.string.colours)
+            AFTER -> AppText.get(R.string.step_after)
+            FINE -> AppText.get(R.string.fine_tune)
         }
 
     /** The next step in [stepper], or null after the last (and for FINE). */

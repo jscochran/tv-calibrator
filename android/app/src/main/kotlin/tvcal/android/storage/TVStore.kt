@@ -1,6 +1,7 @@
 package tvcal.android.storage
 
 import kotlinx.serialization.SerializationStrategy
+import tvcal.android.AppText
 import tvcal.kit.CameraProfile
 import tvcal.kit.SignalMode
 import tvcal.kit.SimTV
@@ -142,7 +143,8 @@ class TVStore(
             app = appVersion,
             tv = tv,
             phone = phone,
-            profile = profile,
+            // The approximate profile's name is a text in the phone's language; the file has it in English.
+            profile = profile?.let { it.copy(name = AppText.english(it.name)) },
             guided = guided.toMap(),
         )
         val safe = tv.name.replace("/", "-")

@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import tvcal.android.AppText
 import tvcal.android.BuildConfig
+import tvcal.android.R
 import tvcal.android.camera.ApertureLock
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.CameraXYZMeter
@@ -22,6 +24,7 @@ import tvcal.kit.ShownPatch
 import tvcal.kit.SimLiveMeter
 import tvcal.kit.SimMeter
 import tvcal.kit.SimTV
+import tvcal.kit.msg
 
 /** App version for Settings › About ("v (build)") and the export. */
 object AppInfo {
@@ -84,7 +87,7 @@ class AppModel(
     fun addDemoTV(): TVRecord {
         val n = tvs.count { it.isDemo }
         val tv = TVRecord(
-            name = if (n == 0) "Demo Screen" else "Demo Screen ${n + 1}",
+            name = if (n == 0) AppText.get(R.string.demo_screen) else AppText.get(R.string.demo_screen_2, n + 1),
             brand = Brand.SAMSUNG,
             multipoint = Multipoint.TWENTY,
             colourMenu = ColourMenu.RGB_SLIDERS,
@@ -136,11 +139,15 @@ class AppModel(
      * (Camera setup)."; no dark level → "Measure the camera's darkness once (Camera setup).".
      */
     val cameraBlocker: String?
+        get() = cameraBlockerMessage?.let(AppText::text)
+
+    /** [cameraBlocker] as a message, for what keeps it on screen (GuidedController.message). */
+    val cameraBlockerMessage: String?
         get() {
-            if (profiles.profile == null) return profiles.summary
+            if (profiles.profile == null) return profiles.summaryMessage
             if (!camera.available) return camera.unavailableReason
-            if (!camera.running) return "Start the camera (Camera setup)."
-            if (camera.dark == null) return "Measure the camera's darkness once (Camera setup)."
+            if (!camera.running) return msg("start_camera_camera_setup")
+            if (camera.dark == null) return msg("measure_cameras_darkness_once_came")
             return null
         }
 

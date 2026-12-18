@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">您的电脑</string>
+    <string name="lab_couldnt_reach_computer">无法连接到电脑。请确认电脑上已打开 TV Calibrator，且两台设备处于同一 Wi-Fi 网络。</string>
+    <string name="lab_computer_didnt_accept_code">电脑未接受该配对码。</string>
+    <string name="lab_bad_address">该地址看起来不正确。</string>
+    <string name="lab_no_answer_computer">%1$s:%2$s 无响应。请检查电脑防火墙，并确认两台设备处于同一 Wi-Fi 网络。</string>
+    <string name="net_could_not_connect">无法连接到服务器。</string>
+    <string name="net_hostname_not_found">找不到指定主机名的服务器。</string>
+    <string name="lab_computer_instructions">在电脑上：打开 TV Calibrator（实验室工具），开启 Pro tools，并在每台电视上使用“Train phone profiles”（测量的电视越多，对未见过的电视效果越好）。然后从 Camera profiles 导出配置文件，并使用 build_catalog.py 发布。</string>
+    <string name="lab_camera_section">相机</string>
+    <string name="lab_camera_ready">相机已就绪</string>
+    <string name="lab_start_camera_first">请先启动相机并测量暗场。</string>
+    <string name="lab_measure_darkness_button">测量暗场（遮住镜头）</string>
+    <string name="lab_computer_section">电脑</string>
+    <string name="lab_paired_with">已配对设备</string>
+    <string name="lab_connected">已连接</string>
+    <string name="lab_not_reachable">无法连接</string>
+    <string name="lab_status">状态</string>
+    <string name="lab_readings_sent">已发送读数</string>
+    <string name="lab_forget_computer">移除此电脑</string>
+    <string name="lab_computers_nearby">附近的电脑</string>
+    <string name="looking_for_tv_calibrator_your">正在您的 Wi-Fi 上查找 TV Calibrator…</string>
+    <string name="lab_type_address_label">或输入电脑地址</string>
+    <string name="lab_address_placeholder">例如 10.0.1.67 或 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">配对码和电脑地址位于实验室工具侧边栏的 Phones 下。Windows 电脑不会显示在附近列表中：请直接输入其地址。</string>
+    <string name="lab_pair_with">与 %1$s 配对</string>
+    <string name="lab_code_placeholder">4 位配对码</string>
+    <string name="lab_pair">配对</string>
+    <string name="lab_pairing">正在配对…</string>
+    <string name="lab_couldnt_read_file">无法读取该文件。</string>
+    <string name="lab_test_profile">测试配置文件</string>
+    <string name="lab_import_profile">导入配置文件…</string>
+    <string name="lab_stop_using_imported_profile">停止使用已导入的配置文件</string>
+    <string name="lab_profile_export_hint">在发布前从实验室工具（Camera profiles › Export）导出的配置文件。</string>
+</resources>

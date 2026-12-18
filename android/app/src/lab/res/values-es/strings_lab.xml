@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">tu computadora</string>
+    <string name="lab_couldnt_reach_computer">No se pudo conectar con la computadora. Comprueba que TV Calibrator esté abierto en ella y que ambos estén en la misma red Wi-Fi.</string>
+    <string name="lab_computer_didnt_accept_code">La computadora no aceptó el código.</string>
+    <string name="lab_bad_address">Esa dirección no parece correcta.</string>
+    <string name="lab_no_answer_computer">Sin respuesta de %1$s:%2$s. Comprueba el firewall de la computadora y que ambos estén en la misma red Wi-Fi.</string>
+    <string name="net_could_not_connect">No se pudo conectar con el servidor.</string>
+    <string name="net_hostname_not_found">No se encontró un servidor con el nombre de host especificado.</string>
+    <string name="lab_computer_instructions">En la computadora: abre TV Calibrator (la herramienta de laboratorio), activa Pro tools y usa “Train phone profiles” en cada TV (cuantas más TV, mejor será el perfil para TV que nunca ha visto). Luego exporta el perfil desde Camera profiles y publícalo con build_catalog.py.</string>
+    <string name="lab_camera_section">Cámara</string>
+    <string name="lab_camera_ready">Cámara lista</string>
+    <string name="lab_start_camera_first">Enciende la cámara y mide la oscuridad primero.</string>
+    <string name="lab_measure_darkness_button">Medir la oscuridad (tapa la lente)</string>
+    <string name="lab_computer_section">Computadora</string>
+    <string name="lab_paired_with">Emparejado con</string>
+    <string name="lab_connected">Conectado</string>
+    <string name="lab_not_reachable">No accesible</string>
+    <string name="lab_status">Estado</string>
+    <string name="lab_readings_sent">Lecturas enviadas</string>
+    <string name="lab_forget_computer">Olvidar esta computadora</string>
+    <string name="lab_computers_nearby">Computadoras cercanas</string>
+    <string name="looking_for_tv_calibrator_your">Buscando TV Calibrator en tu Wi-Fi…</string>
+    <string name="lab_type_address_label">O escribe la dirección de la computadora</string>
+    <string name="lab_address_placeholder">p. ej., 10.0.1.67 o 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">El código de emparejamiento y la dirección de la computadora están en la barra lateral de la herramienta de laboratorio, en Phones. Una computadora con Windows no aparece cerca: escribe su dirección.</string>
+    <string name="lab_pair_with">Emparejar con %1$s</string>
+    <string name="lab_code_placeholder">Código de 4 dígitos</string>
+    <string name="lab_pair">Emparejar</string>
+    <string name="lab_pairing">Emparejando…</string>
+    <string name="lab_couldnt_read_file">No se pudo leer ese archivo.</string>
+    <string name="lab_test_profile">Probar un perfil</string>
+    <string name="lab_import_profile">Importar un archivo de perfil…</string>
+    <string name="lab_stop_using_imported_profile">Dejar de usar el perfil importado</string>
+    <string name="lab_profile_export_hint">Un perfil exportado desde la herramienta de laboratorio (Camera profiles › Export), antes de publicarlo.</string>
+</resources>

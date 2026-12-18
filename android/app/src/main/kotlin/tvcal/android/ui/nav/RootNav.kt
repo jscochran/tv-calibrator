@@ -34,7 +34,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import kotlinx.coroutines.delay
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.TVCalApp
 import tvcal.android.measure.GuidedController
 import tvcal.android.storage.TVRecord
@@ -238,7 +240,7 @@ private fun tvEntry(nav: NavHostController, id: String): NavBackStackEntry? =
 private fun RemovedScreen(onBack: () -> Unit) {
     ScreenScaffold(title = "", onLeading = onBack) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("This screen was removed.", style = Fonts.bodyBrand.secondary())
+            Text(AppText.get(R.string.screen_was_removed), style = Fonts.bodyBrand.secondary())
         }
     }
 }

@@ -58,6 +58,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.storage.PanelType
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
@@ -193,7 +195,7 @@ fun ScoreGaugeRow(
     animated: Boolean = true,
 ) {
     val hasWas = was?.isFinite() == true
-    val numbers = if (hasWas) "${fmt(was, 1)} → ${fmt(value, 1)} dE" else "${fmt(value, 1)} dE"
+    val numbers = if (hasWas) AppText.get(R.string.de_was_now, fmt(was, 1), fmt(value, 1)) else AppText.get(R.string.de_now, fmt(value, 1))
     val word = ScoreTile.word(value, kind)
     Column(
         modifier
@@ -227,7 +229,7 @@ private fun GaugeLegend(hasBefore: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Off", style = style)
+        Text(AppText.get(R.string.scale_off_target), style = style)
         Box(Modifier.weight(1f))
         if (hasBefore) {
             Box(
@@ -235,7 +237,7 @@ private fun GaugeLegend(hasBefore: Boolean) {
                     .size(7.dp)
                     .border(1.2.dp, Color.White.copy(alpha = 0.75f), CircleShape),
             )
-            Text("before", style = style)
+            Text(AppText.get(R.string.legend_before), style = style)
             Box(
                 Modifier
                     .padding(start = 6.dp)
@@ -243,10 +245,10 @@ private fun GaugeLegend(hasBefore: Boolean) {
                     .clip(CircleShape)
                     .background(Color.White),
             )
-            Text("after", style = style)
+            Text(AppText.get(R.string.legend_after), style = style)
             Box(Modifier.weight(1f))
         }
-        Text("Perfect", style = style)
+        Text(AppText.get(R.string.perfect), style = style)
     }
 }
 
@@ -271,10 +273,10 @@ fun ReportHero(
     animated: Boolean = true,
 ) {
     val colourWas = if (before == null || before.colours.isEmpty()) null else Analysis.colourAverage(before)
-    val coloursCaption = "${report.colours.count { it.de < 3 }} of ${report.colours.size} colours on target"
+    val coloursCaption = AppText.get(R.string.colours_target_2, report.colours.count { it.de < 3 }, report.colours.size)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScoreGaugeRow(
-            label = "Greyscale",
+            label = AppText.get(R.string.greyscale),
             value = Analysis.greyAverage(report, hdr),
             was = before?.let { Analysis.greyAverage(it, hdr) },
             kind = ScoreTile.Kind.GREY,
@@ -283,7 +285,7 @@ fun ReportHero(
         )
         if (report.colours.isNotEmpty()) {
             ScoreGaugeRow(
-                label = "Colours",
+                label = AppText.get(R.string.colours),
                 value = Analysis.colourAverage(report),
                 was = colourWas,
                 kind = ScoreTile.Kind.COLOUR,
@@ -314,7 +316,7 @@ fun ReportHero(
                             modifier = Modifier.widthIn(max = 132.dp),
                             was = brightest(before)?.let { greyUV(it) },
                         )
-                        Text("White point", style = Fonts.tiny.secondary())
+                        Text(AppText.get(R.string.white_point), style = Fonts.tiny.secondary())
                     }
                 }
                 if (report.colours.isNotEmpty()) {
@@ -337,9 +339,9 @@ fun ReportHero(
         val gamma = if (hdr) null else Analysis.gamma(report)
         if (gamma != null) {
             val text = buildAnnotatedString {
-                withStyle(SpanStyle(color = Theme.textSecondary)) { append("Gamma ") }
+                withStyle(SpanStyle(color = Theme.textSecondary)) { append(AppText.get(R.string.gamma) + " ") }
                 withStyle(SpanStyle(color = Color.White, fontFeatureSettings = "tnum")) { append(fmt(gamma, 2)) }
-                withStyle(SpanStyle(color = Theme.textSecondary)) { append(" · target 2.40") }
+                withStyle(SpanStyle(color = Theme.textSecondary)) { append(" " + AppText.get(R.string.target_2_40)) }
             }
             Text(text, Modifier.semantics(mergeDescendants = true) {}, style = Fonts.small)
         }
@@ -380,7 +382,7 @@ fun ScoreInfo(modifier: Modifier = Modifier, margin: PanelType? = null) {
         ) {
             // Swift: info.circle at the 12 pt small font (~14 pt circle); Material's circle is 20/24 of the box.
             Icon(Symbols.info, contentDescription = null, tint = Theme.tealBright, modifier = Modifier.size(16.dp))
-            Text("What the numbers mean", style = Fonts.small.copy(color = Theme.tealBright))
+            Text(AppText.get(R.string.what_numbers_mean), style = Fonts.small.copy(color = Theme.tealBright))
             // Swift: chevron at 10 pt semibold (~9.5 pt wide); Material's chevron is half its box wide.
             Icon(
                 if (open) Symbols.chevronUp else Symbols.chevronDown,

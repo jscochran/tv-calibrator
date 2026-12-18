@@ -52,6 +52,8 @@
     <string name="tvcode_cmsname_else_hue_in_language">色调（Hue）</string>
     <string name="tvcode_cmsname_else_saturation_in_language">饱和度（Saturation）</string>
     <string name="tvcode_cmsname_else_brightness_in_language">明度（Luminance）</string>
+    <string name="tvcode_wbmenu_samsung_in_language">画面 › 专家设置 › 白平衡（Picture › Expert Settings › White Balance）</string>
+    <string name="tvcode_wbmenu_panasonic_in_language">画面 › 高级设置 › 白平衡（Picture › Advanced Settings › White Balance）</string>
     <string name="tvmenu_lg_wb_2pt_in_language">画面 › 高级设置 › 色彩 › 白平衡（Picture › Advanced Settings › Colour › White Balance）；设为 2 点（2 Point）</string>
     <string name="tvmenu_tcl_wb_in_language">画面 › 高级设置或专家设置 › 白平衡（Picture › Advanced or Expert settings › White balance）</string>
     <string name="tvmenu_button_advanced_picture_settings_e_in_language">★ 按钮 › 高级画面设置 › 专家设置 › 白平衡（★ button › Advanced picture settings › Expert settings › White balance）</string>

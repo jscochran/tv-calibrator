@@ -124,10 +124,7 @@ class MenuNamesTest {
                     assertEquals(b.colourMenuPathName(LOCAL).shown + " › " + AppText.makerColour(LOCAL, "RED")!!.shown, colourLine(b, LOCAL))
                 }
                 val lines = listOf(colourLine(b, LOCAL) to englishLines.getValue(b).first, b.cmsMenuLabel(LOCAL) to englishLines.getValue(b).second) +
-                    // Samsung's and Panasonic's multipoint line holds their white balance path with its 2-point step, which the
-                    // given text writes "White Balance › 2 Point" where the English has "White Balance (2 Point)": left out here
-                    if (b == Brand.OTHER || b == Brand.SAMSUNG || b == Brand.PANASONIC) emptyList()
-                    else listOf(multipointPath(b, LOCAL) to englishLines.getValue(b).third)
+                    if (b == Brand.OTHER) emptyList() else listOf(multipointPath(b, LOCAL) to englishLines.getValue(b).third)
                 for ((local, english) in lines) {
                     if (b == Brand.OTHER && local == colourLine(b, LOCAL)) continue
                     if (local == english) continue
@@ -138,6 +135,28 @@ class MenuNamesTest {
                     assertFalse("$folder $b: \"$before\" holds parentheses of its own", before.any { it in "()（）" })
                 }
             }
+        }
+    }
+
+    /** The multipoint list is inside the white balance menu: its path leaves out the hint to pick 2 Point. */
+    @Test fun theMultipointPathLeavesOutThe2PointStep() {
+        inLanguage(null) {
+            assertEquals("Picture › Advanced Settings › Colour › White Balance › 10 or 20 Point", multipointPath(Brand.LG, ENGLISH))
+            assertEquals("Picture › Expert Settings › White Balance › 10 or 20 Point", multipointPath(Brand.SAMSUNG, ENGLISH))
+            assertEquals("Picture › Advanced Settings › White Balance › 10 or 20 Point", multipointPath(Brand.PANASONIC, ENGLISH))
+            for (b in Brand.entries - setOf(Brand.LG, Brand.SAMSUNG, Brand.PANASONIC)) {
+                assertEquals(b.name, b.whiteBalancePath(ENGLISH), b.whiteBalanceMenu(ENGLISH).english)
+            }
+        }
+        inLanguage("values-pt-rBR") {
+            assertEquals(
+                "Imagem › Configurações especializadas › Balanço de branco › 10 ou 20 pontos (Picture › Expert Settings › White Balance › 10 or 20 Point)",
+                multipointPath(Brand.SAMSUNG, LOCAL),
+            )
+            assertEquals(
+                "Imagem › Configurações avançadas › Balanço de branco › 10 ou 20 pontos (Picture › Advanced Settings › White Balance › 10 or 20 Point)",
+                multipointPath(Brand.PANASONIC, LOCAL),
+            )
         }
     }
 
@@ -156,7 +175,7 @@ class MenuNamesTest {
         for ((folder, word) in listOf("values-pt-rBR" to " ou ", "values-ja" to "または", "values-de" to " oder ", "values-es" to " o ",
                                       "values-fr" to " ou ", "values-pl" to " lub ", "values-ko" to "또는",
                                       "values-b+zh+Hans" to "或", "values-b+zh+Hant" to "或")) {
-            for (b in listOf(Brand.LG)) {
+            for (b in listOf(Brand.LG, Brand.SAMSUNG, Brand.PANASONIC)) {
                 val inEnglish = valueIn(null) { multipointPath(b, ENGLISH) to colourLine(b, ENGLISH) }
                 inLanguage(folder) {
                     val multipoint = english(multipointPath(b, LOCAL))
@@ -168,11 +187,19 @@ class MenuNamesTest {
         }
         inLanguage("values-pt-rBR") {
             assertEquals(
+                "Imagem › Configurações especializadas › Balanço de branco › 10 ou 20 pontos (Picture › Expert Settings › White Balance › 10 or 20 Point)",
+                multipointPath(Brand.SAMSUNG, LOCAL),
+            )
+            assertEquals(
                 "Imagem › Configurações avançadas › Cor › Balanço de branco › 10 ou 20 pontos (Picture › Advanced Settings › Colour › White Balance › 10 or 20 Point)",
                 multipointPath(Brand.LG, LOCAL),
             )
         }
         inLanguage("values-ja") {
+            assertEquals(
+                "画質 › エキスパート設定 › ホワイトバランス › 10ポイントまたは20ポイント（Picture › Expert Settings › White Balance › 10 or 20 Point）",
+                multipointPath(Brand.SAMSUNG, LOCAL),
+            )
             assertEquals(
                 "画質 › 詳細設定 › 色 › ホワイトバランス › 10ポイントまたは20ポイント（Picture › Advanced Settings › Colour › White Balance › 10 or 20 Point）",
                 multipointPath(Brand.LG, LOCAL),

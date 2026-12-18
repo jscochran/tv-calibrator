@@ -85,9 +85,16 @@ enum class Brand(val rawValue: String) {
 
     fun whiteBalancePath(names: MenuLanguage): String = AppText.name(names, whiteBalancePathText)
 
-    /** Where the multipoint list is: the white-balance menu without LG's hint to pick 2 Point. */
-    fun whiteBalanceMenu(names: MenuLanguage): TVName =
-        AppText.tvName(names, if (this == LG) R.string.tvmenu_lg_wb else whiteBalancePathText)
+    /** Where the multipoint list is: the white-balance menu without the hint to pick 2 Point (LG, Samsung, Panasonic). */
+    fun whiteBalanceMenu(names: MenuLanguage): TVName = AppText.tvName(
+        names,
+        when (this) {
+            LG -> R.string.tvmenu_lg_wb
+            SAMSUNG -> R.string.tvcode_wbmenu_samsung
+            PANASONIC -> R.string.tvcode_wbmenu_panasonic
+            else -> whiteBalancePathText
+        },
+    )
 
     @get:StringRes
     private val colourMenuPathText: Int

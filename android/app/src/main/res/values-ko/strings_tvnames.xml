@@ -52,6 +52,8 @@
     <string name="tvcode_cmsname_else_hue_in_language">색조(Hue)</string>
     <string name="tvcode_cmsname_else_saturation_in_language">채도(Saturation)</string>
     <string name="tvcode_cmsname_else_brightness_in_language">휘도(Luminance)</string>
+    <string name="tvcode_wbmenu_samsung_in_language">화면 › 전문가 설정 › 화이트 밸런스(Picture › Expert Settings › White Balance)</string>
+    <string name="tvcode_wbmenu_panasonic_in_language">화면 › 고급 설정 › 화이트 밸런스(Picture › Advanced Settings › White Balance)</string>
     <string name="tvmenu_lg_wb_2pt_in_language">화면 › 고급 설정 › 색상 › 화이트 밸런스(Picture › Advanced Settings › Colour › White Balance). 2포인트(2 Point)로 설정</string>
     <string name="tvmenu_tcl_wb_in_language">화면 › 고급 설정 또는 전문가 설정 › 화이트 밸런스(Picture › Advanced or Expert settings › White balance)</string>
     <string name="tvmenu_button_advanced_picture_settings_e_in_language">★ 버튼 › 고급 화면 설정 › 전문가 설정 › 화이트 밸런스(★ button › Advanced picture settings › Expert settings › White balance)</string>

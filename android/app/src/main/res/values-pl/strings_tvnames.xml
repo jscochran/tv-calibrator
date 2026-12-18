@@ -52,6 +52,8 @@
     <string name="tvcode_cmsname_else_hue_in_language">Odcień (Hue)</string>
     <string name="tvcode_cmsname_else_saturation_in_language">Nasycenie (Saturation)</string>
     <string name="tvcode_cmsname_else_brightness_in_language">Luminancja (Luminance)</string>
+    <string name="tvcode_wbmenu_samsung_in_language">Obraz › Ustawienia eksperckie › Balans bieli (Picture › Expert Settings › White Balance)</string>
+    <string name="tvcode_wbmenu_panasonic_in_language">Obraz › Ustawienia zaawansowane › Balans bieli (Picture › Advanced Settings › White Balance)</string>
     <string name="tvmenu_lg_wb_2pt_in_language">Obraz › Ustawienia zaawansowane › Kolor › Balans bieli (Picture › Advanced Settings › Colour › White Balance); ustaw na 2 punkty (2 Point)</string>
     <string name="tvmenu_tcl_wb_in_language">Obraz › Ustawienia zaawansowane lub eksperckie › Balans bieli (Picture › Advanced or Expert settings › White balance)</string>
     <string name="tvmenu_button_advanced_picture_settings_e_in_language">Przycisk ★ › Zaawansowane ustawienia obrazu › Ustawienia eksperckie › Balans bieli (★ button › Advanced picture settings › Expert settings › White balance)</string>

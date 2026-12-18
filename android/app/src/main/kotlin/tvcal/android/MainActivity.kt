@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // The activity is made again when the language changes: the texts on screen are read again.
+        AppText.refresh()
         // The intro's base colour (#030F11) behind the first frame, so the hand-over is seamless.
         window.setBackgroundDrawable(ColorDrawable(0xFF030F11.toInt()))
         val app = application as TVCalApp

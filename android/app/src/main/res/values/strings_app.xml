@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of the texts in this folder (BCP 47): AppText formats them in it. -->
+    <string name="texts_language">en</string>
+</resources>

@@ -637,6 +637,11 @@
     <string name="action_save">保存</string>
     <string name="add_screen_2">この画面を追加</string>
     <string name="screen_details">画面の詳細</string>
+    <string name="tv_menu_language_title">TVのメニューはお使いの言語ですか、英語ですか？</string>
+    <string name="tv_menu_language_local">自分の言語</string>
+    <string name="tv_menu_language_english">英語</string>
+    <string name="tv_menu_language_note">これは後から「画面の詳細」で変更できます。</string>
+    <string name="tv_menu_language_setting">TVメニューの言語</string>
     <string name="screen_name">画面名</string>
     <string name="e_g_living_room_oled">例：リビングのOLED</string>
     <string name="brand">メーカー</string>

@@ -640,6 +640,11 @@
     <string name="action_save">Salvar</string>
     <string name="add_screen_2">Adicionar esta tela</string>
     <string name="screen_details">Detalhes da tela</string>
+    <string name="tv_menu_language_title">O menu da sua TV está no seu idioma ou em inglês?</string>
+    <string name="tv_menu_language_local">No meu idioma</string>
+    <string name="tv_menu_language_english">Em inglês</string>
+    <string name="tv_menu_language_note">Você pode mudar isso depois nos detalhes da tela.</string>
+    <string name="tv_menu_language_setting">Idioma do menu da TV</string>
     <string name="screen_name">Nome da tela</string>
     <string name="e_g_living_room_oled">ex.: OLED da sala</string>
     <string name="brand">Marca</string>

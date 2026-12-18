@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import tvcal.android.ui.screens.asksMenuLanguage
 
 /** The answer to "Is your TV menu in your language or in English?" in tv.json (TVRecord.menuLanguage). */
 class MenuLanguageTests {
@@ -59,5 +60,21 @@ class MenuLanguageTests {
         assertEquals(MenuAnswer.of(MenuLanguage.LOCAL), menuAnswerAfter(MenuAnswer.of(MenuLanguage.ENGLISH), MenuLanguage.LOCAL))
         assertNull(menuAnswerAfter(null, null))
         assertEquals(MenuLanguage.ENGLISH, MenuAnswer.of(MenuLanguage.ENGLISH).language)
+    }
+
+    /** The question is asked of a TV with no answer in the file, when the app is not in English, and only then. */
+    @Test fun aTVWithNoAnswerIsAskedWhenTheAppIsNotInEnglish() {
+        val none = load(before)
+        val local = load(answered("\"local\""))
+        val unknown = load(answered("\"later\""))
+        assertEquals(true, asksMenuLanguage(null, appInEnglish = false))
+        assertEquals(true, asksMenuLanguage(none, appInEnglish = false))
+        assertEquals(false, asksMenuLanguage(local, appInEnglish = false))
+        assertEquals(false, asksMenuLanguage(unknown, appInEnglish = false))
+        for (tv in listOf(null, none, local, unknown)) assertEquals(false, asksMenuLanguage(tv, appInEnglish = true))
+        // asked once: after it is answered and saved, the TV has an answer
+        val answered = none!!.copy(menuAnswer = menuAnswerAfter(none.menuAnswer, MenuLanguage.LOCAL))
+        assertEquals(false, asksMenuLanguage(answered, appInEnglish = false))
+        assertEquals(true, asksMenuLanguage(TVRecord(name = "demo", isDemo = true), appInEnglish = false))
     }
 }

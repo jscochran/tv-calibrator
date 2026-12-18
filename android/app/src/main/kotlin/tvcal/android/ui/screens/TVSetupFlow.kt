@@ -49,6 +49,7 @@ import tvcal.android.LocalApp
 import tvcal.android.R
 import tvcal.android.storage.Brand
 import tvcal.android.storage.MenuLanguage
+import tvcal.android.storage.menuAnswerAfter
 import tvcal.android.storage.Multipoint
 import tvcal.android.storage.PanelType
 import tvcal.android.storage.TVRecord
@@ -83,7 +84,8 @@ import tvcal.kit.ColourMenu
  * grid (3 columns; picking a brand sets its multipoint/colour menu unless known), PanelChoice,
  * MultipointChoice, ColourMenuChoice. Save: app.model.add(t) then [onDismiss] then [onAdded](t), or
  * app.model.update(t) then [onDismiss]. New TVs start with the brand's defaults and "known" false.
- * The pages name the TV's menus in the form of its menuLanguage (AppText.menuNames).
+ * When the app is not in English, a page after the brand asks what language the TV's menus are in (MenuLanguageChoice;
+ * a TV with no answer needs one: [asksMenuLanguage]), and the pages after it name the TV's menus in that form.
  */
 @Composable
 fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Unit = {}) {
@@ -96,7 +98,12 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
     var colourMenu by rememberSaveable { mutableStateOf(tv?.colourMenu ?: Brand.LG.colourMenu) }
     var colourMenuKnown by rememberSaveable { mutableStateOf(tv?.colourMenuKnown ?: false) }
     var panel by rememberSaveable { mutableStateOf(tv?.panel ?: PanelType.UNKNOWN) }
-    val names = AppText.menuNames(tv?.menuLanguage)
+    var menuLanguage by rememberSaveable { mutableStateOf(tv?.menuLanguage) }
+    val names = AppText.menuNames(menuLanguage)
+    val askLanguage = !AppText.inEnglish()
+    // The page is the question for a TV the file has no answer for (a new one, or one saved while the app was in
+    // English); for a TV with an answer it is the setting that changes it.
+    val asked = asksMenuLanguage(tv, AppText.inEnglish())
 
     // Swift trimmingCharacters(in: .whitespaces): the Unicode space separators and tab (not newlines).
     val trimmedName = name.trim { it == '\t' || it.category == CharCategory.SPACE_SEPARATOR }
@@ -110,6 +117,7 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             colourMenu = colourMenu,
             colourMenuKnown = colourMenuKnown,
             panel = panel,
+            menuAnswer = menuAnswerAfter(tv?.menuAnswer, menuLanguage),
         )
         if (tv == null) {
             app.model.add(t)
@@ -121,7 +129,7 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         }
     }
 
-    val pages = listOf(
+    val pages = listOfNotNull(
         WalkPage(
             title = AppText.get(R.string.which_screen),
             text = AppText.get(R.string.you_can_change_these_details),
@@ -137,6 +145,11 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
                     },
                 )
             },
+        ),
+        if (!askLanguage) null else WalkPage(
+            title = if (asked) AppText.get(R.string.tv_menu_language_title) else AppText.get(R.string.tv_menu_language_setting),
+            text = if (asked) AppText.get(R.string.tv_menu_language_note) else AppText.get(R.string.tv_menu_language_title),
+            extra = { MenuLanguageChoice(selection = menuLanguage, onSelect = { menuLanguage = it }) },
         ),
         WalkPage(
             title = AppText.get(R.string.what_kind_screen),
@@ -198,7 +211,14 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
                             pages = pages,
                             finishTitle = if (tv == null) AppText.get(R.string.add_screen_2) else AppText.get(R.string.action_save),
                             section = AppText.get(R.string.screen_details),
-                            canAdvance = { i -> i != 0 || trimmedName.isNotEmpty() },
+                            canAdvance = { i ->
+                                when {
+                                    i == 0 -> trimmedName.isNotEmpty()
+                                    // A TV's menus are named the way the user says: the question needs an answer.
+                                    i == 1 && asked -> menuLanguage != null
+                                    else -> true
+                                }
+                            },
                             onFinish = { save() },
                         )
                     }
@@ -207,6 +227,14 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         }
     }
 }
+
+/**
+ * Whether adding or editing a TV asks "Is your TV menu in your language or in English?": when the app is not in
+ * English and the file has no answer for the TV, whether it is a new one or one saved while the app was in English
+ * (or before the question). An answer this version does not know is an answer: the TV is not asked, and the person
+ * can still choose in Screen settings.
+ */
+internal fun asksMenuLanguage(tv: TVRecord?, appInEnglish: Boolean): Boolean = !appInEnglish && tv?.menuAnswer == null
 
 /** The first page's controls: the screen name, the brand grid and the hint. */
 @Composable
@@ -349,6 +377,24 @@ fun PanelChoice(selection: PanelType, onSelect: (PanelType) -> Unit, modifier: M
                 art = if (p == PanelType.UNKNOWN) Symbols.questionCircle else Symbols.tv,
                 onClick = { onSelect(p) },
                 detail = p.detail,
+            )
+        }
+    }
+}
+
+/** "In my language" / "In English": the language of the TV's own menus (MenuLanguage). */
+@Composable
+fun MenuLanguageChoice(selection: MenuLanguage?, onSelect: (MenuLanguage) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (m in MenuLanguage.entries) {
+            ChoiceTile(
+                title = when (m) {
+                    MenuLanguage.LOCAL -> AppText.get(R.string.tv_menu_language_local)
+                    MenuLanguage.ENGLISH -> AppText.get(R.string.tv_menu_language_english)
+                },
+                selected = selection == m,
+                art = Symbols.tv,
+                onClick = { onSelect(m) },
             )
         }
     }

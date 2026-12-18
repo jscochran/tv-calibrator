@@ -640,6 +640,11 @@
     <string name="action_save">Save</string>
     <string name="add_screen_2">Add this screen</string>
     <string name="screen_details">Screen details</string>
+    <string name="tv_menu_language_title">Is your TV menu in your language or in English?</string>
+    <string name="tv_menu_language_local">In my language</string>
+    <string name="tv_menu_language_english">In English</string>
+    <string name="tv_menu_language_note">You can change this later in the screen details.</string>
+    <string name="tv_menu_language_setting">TV menu language</string>
     <string name="screen_name">Screen name</string>
     <string name="e_g_living_room_oled">e.g. Living room OLED</string>
     <string name="brand">Brand</string>

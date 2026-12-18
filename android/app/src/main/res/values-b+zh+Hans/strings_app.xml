@@ -637,6 +637,11 @@
     <string name="action_save">保存</string>
     <string name="add_screen_2">添加此屏幕</string>
     <string name="screen_details">屏幕详情</string>
+    <string name="tv_menu_language_title">您的电视菜单是您使用的语言还是英文？</string>
+    <string name="tv_menu_language_local">我的语言</string>
+    <string name="tv_menu_language_english">英文</string>
+    <string name="tv_menu_language_note">您可以稍后在屏幕详情中更改。</string>
+    <string name="tv_menu_language_setting">电视菜单语言</string>
     <string name="screen_name">屏幕名称</string>
     <string name="e_g_living_room_oled">例如：客厅 OLED</string>
     <string name="brand">品牌</string>

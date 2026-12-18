@@ -29,7 +29,7 @@ class LanguagesTest {
         if (k == "es" || k == "fr" || k == "pt-BR") v + "many" else v
     }
 
-    private class Text(val plural: Map<String, String>?, val string: String?) {
+    private class Text(val plural: Map<String, String>?, val string: String?, val translatable: Boolean = true) {
         val any: String get() = string ?: plural!!.getValue("other")
     }
 
@@ -48,7 +48,8 @@ class LanguagesTest {
                 for (n in 0 until nodes.length) {
                     val e = nodes.item(n) as? Element ?: continue
                     when (e.tagName) {
-                        "string" -> out[e.getAttribute("name")] = Text(null, unescape(e.textContent))
+                        "string" -> out[e.getAttribute("name")] =
+                            Text(null, unescape(e.textContent), translatable = e.getAttribute("translatable") != "false")
                         "plurals" -> {
                             val items = e.getElementsByTagName("item")
                             out[e.getAttribute("name")] = Text(
@@ -63,7 +64,13 @@ class LanguagesTest {
                 }
             }
         }
-        return out
+        // A text that is another one ("@string/name") reads that one, in its own folder or else in the English.
+        fun target(name: String): Text? {
+            val t = out[name] ?: return null
+            val ref = t.string?.takeIf { it.startsWith("@string/") }?.removePrefix("@string/") ?: return t
+            return if (ref in out) target(ref) else english[ref]
+        }
+        return out.keys.associateWith { target(it) ?: error("$dir: $it names a text there is not") }
     }
 
     private val placeholder = Regex("""%(\d+)\$([sd])""")
@@ -78,7 +85,7 @@ class LanguagesTest {
         return String.format(Locale.US, t, *args.toTypedArray())
     }
 
-    private val english = read("values")
+    private val english: Map<String, Text> by lazy { read("values") }
 
     /** Every Kotlin file of the app, its lab edition and the kit. */
     private fun source(): String {
@@ -107,7 +114,8 @@ class LanguagesTest {
     @Test fun everyLanguageHasEveryText() {
         for ((lang, dir) in languages) {
             val texts = read(dir)
-            assertEquals("$lang: missing texts", emptyList<String>(), (english.keys - texts.keys).sorted())
+            val toTranslate = english.filterValues { it.translatable }.keys
+            assertEquals("$lang: missing texts", emptyList<String>(), (toTranslate - texts.keys).sorted())
             assertEquals("$lang: texts the English does not have", emptyList<String>(), (texts.keys - english.keys).sorted())
         }
     }
@@ -163,7 +171,12 @@ class LanguagesTest {
 
     @Test fun everyTextIsReadBySomething() {
         val source = source()
-        val named = Regex("""R\.(?:string|plurals)\.([a-z0-9_]+)""").findAll(source).map { it.groupValues[1] }.toMutableSet()
+        val reads = SourceReads.all()
+        val named = reads.map { it.key }.toMutableSet()
+        // a name's form in the language (NAME_in_language) is read only by a read that chooses the form (an argument of
+        // AppText.name, tvName or joinNames, or a carrier of ids that TwoFormReadsTest lists and checks); a read through
+        // AppText.get gives the English form alone
+        named += reads.filter { SourceReads.choosesTheForm(it) }.map { it.key + "_in_language" }
         // a message is named in a msg( call, also inside a condition: msg(if (x) "a" else "b")
         Regex("""\bmsg\([^\n]*""").findAll(source).forEach { call ->
             Regex(""""([a-z][a-z0-9_]+)"""").findAll(call.value).forEach { named += it.groupValues[1] }

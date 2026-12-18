@@ -48,6 +48,7 @@ import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.R
 import tvcal.android.storage.Brand
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.storage.Multipoint
 import tvcal.android.storage.PanelType
 import tvcal.android.storage.TVRecord
@@ -82,6 +83,7 @@ import tvcal.kit.ColourMenu
  * grid (3 columns; picking a brand sets its multipoint/colour menu unless known), PanelChoice,
  * MultipointChoice, ColourMenuChoice. Save: app.model.add(t) then [onDismiss] then [onAdded](t), or
  * app.model.update(t) then [onDismiss]. New TVs start with the brand's defaults and "known" false.
+ * The pages name the TV's menus in the form of its menuLanguage (AppText.menuNames).
  */
 @Composable
 fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Unit = {}) {
@@ -94,6 +96,7 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
     var colourMenu by rememberSaveable { mutableStateOf(tv?.colourMenu ?: Brand.LG.colourMenu) }
     var colourMenuKnown by rememberSaveable { mutableStateOf(tv?.colourMenuKnown ?: false) }
     var panel by rememberSaveable { mutableStateOf(tv?.panel ?: PanelType.UNKNOWN) }
+    val names = AppText.menuNames(tv?.menuLanguage)
 
     // Swift trimmingCharacters(in: .whitespaces): the Unicode space separators and tab (not newlines).
     val trimmedName = name.trim { it == '\t' || it.category == CharCategory.SPACE_SEPARATOR }
@@ -142,11 +145,11 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         ),
         WalkPage(
             title = AppText.get(R.string.white_balance_menu),
-            text = AppText.get(R.string.tv_open, brand.whiteBalancePath),
+            text = AppText.get(R.string.tv_open, brand.whiteBalancePath(names)),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, modifier = Modifier.fillMaxSize()) }
-                    MultipointChoice(brand = brand, selection = multipoint, known = multipointKnown, onChange = { m, k ->
+                    WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, names = names, modifier = Modifier.fillMaxSize()) }
+                    MultipointChoice(brand = brand, names = names, selection = multipoint, known = multipointKnown, onChange = { m, k ->
                         multipoint = m
                         multipointKnown = k
                     })
@@ -155,11 +158,11 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         ),
         WalkPage(
             title = AppText.get(R.string.colour_menu),
-            text = AppText.get(R.string.tv_open_which_controls_can, brand.colourMenuPath),
+            text = AppText.get(R.string.tv_open_which_controls_can, brand.colourMenuPath(names)),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, modifier = Modifier.fillMaxSize()) }
-                    ColourMenuChoice(brand = brand, selection = colourMenu, known = colourMenuKnown, onChange = { c, k ->
+                    WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, names = names, modifier = Modifier.fillMaxSize()) }
+                    ColourMenuChoice(brand = brand, names = names, selection = colourMenu, known = colourMenuKnown, onChange = { c, k ->
                         colourMenu = c
                         colourMenuKnown = k
                     })
@@ -358,6 +361,7 @@ fun PanelChoice(selection: PanelType, onSelect: (PanelType) -> Unit, modifier: M
 @Composable
 fun MultipointChoice(
     brand: Brand,
+    names: MenuLanguage,
     selection: Multipoint,
     known: Boolean,
     onChange: (Multipoint, Boolean) -> Unit,
@@ -370,7 +374,7 @@ fun MultipointChoice(
     }
 
     fun detail(m: Multipoint): String = when (m) {
-        Multipoint.NONE -> AppText.get(R.string.gain, brand.offsetName)
+        Multipoint.NONE -> AppText.name(names, R.string.gain, brand.offsetName(names))
         Multipoint.TEN -> "10%, 20% … 100%"
         Multipoint.TWENTY -> "5%, 10% … 100%"
     }
@@ -399,14 +403,15 @@ fun MultipointChoice(
 @Composable
 fun ColourMenuChoice(
     brand: Brand,
+    names: MenuLanguage,
     selection: ColourMenu,
     known: Boolean,
     onChange: (ColourMenu, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun title(c: ColourMenu): String = when (c) {
-        ColourMenu.HSL -> brand.cmsMenuLabel
-        ColourMenu.RGB_SLIDERS -> AppText.get(R.string.red_green_blue)
+        ColourMenu.HSL -> brand.cmsMenuLabel(names)
+        ColourMenu.RGB_SLIDERS -> AppText.name(names, R.string.red_green_blue)
         ColourMenu.OFF -> AppText.get(R.string.no_colour_menu)
     }
 
@@ -440,6 +445,7 @@ fun MenuQuestionCard(tv: TVRecord, colours: Boolean, modifier: Modifier = Modifi
     var multipoint by remember(tv.id) { mutableStateOf(tv.multipoint) }
     var colourMenu by remember(tv.id) { mutableStateOf(tv.colourMenu) }
     var known by remember(tv.id, colours) { mutableStateOf(false) }
+    val names = AppText.menuNames(tv)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -447,19 +453,19 @@ fun MenuQuestionCard(tv: TVRecord, colours: Boolean, modifier: Modifier = Modifi
             style = Fonts.stepTitleStyle,
         )
         Text(
-            if (colours) AppText.get(R.string.tv_open_which_sliders_does, tv.brand.colourMenuPath)
-            else AppText.get(R.string.tv_open_look_for_or, tv.brand.whiteBalancePath),
+            if (colours) AppText.get(R.string.tv_open_which_sliders_does, tv.brand.colourMenuPath(names))
+            else AppText.get(R.string.tv_open_look_for_or, tv.brand.whiteBalancePath(names)),
             style = Fonts.bodyBrand.secondary().lineSpacing(4f),
         )
         if (colours) {
-            WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, modifier = Modifier.fillMaxSize()) }
-            ColourMenuChoice(brand = tv.brand, selection = colourMenu, known = known, onChange = { c, k ->
+            WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, names = names, modifier = Modifier.fillMaxSize()) }
+            ColourMenuChoice(brand = tv.brand, names = names, selection = colourMenu, known = known, onChange = { c, k ->
                 colourMenu = c
                 known = k
             })
         } else {
-            WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, modifier = Modifier.fillMaxSize()) }
-            MultipointChoice(brand = tv.brand, selection = multipoint, known = known, onChange = { m, k ->
+            WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, names = names, modifier = Modifier.fillMaxSize()) }
+            MultipointChoice(brand = tv.brand, names = names, selection = multipoint, known = known, onChange = { m, k ->
                 multipoint = m
                 known = k
             })

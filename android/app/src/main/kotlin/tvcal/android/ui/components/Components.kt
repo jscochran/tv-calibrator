@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
 import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.R
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.storage.PanelType
+import tvcal.android.ui.screens.ColourWords
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.TVCalTheme
@@ -516,9 +518,18 @@ object GamutChart {
         rep.colours.map { Dot(id = it.name, uv = ColourMath.upvp(it.xy), target = ColourMath.upvp(it.txy), de = it.de) }
 }
 
-/** Swift `String.capitalized` for the colour ids ("RED" -> "Red"). */
-private fun capitalizedWords(s: String): String =
-    s.split(" ").joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercaseChar() } }
+/** What the colour chart says aloud: with one colour, its name (the TV's word in [names]' form, or the app's own where there is no TV). */
+internal fun gamutSummary(dots: List<GamutChart.Dot>, names: MenuLanguage?): String = when {
+    dots.isEmpty() -> AppText.get(R.string.colour_chart)
+    dots.size == 1 -> {
+        val d = dots.first()
+        AppText.get(
+            if (d.onTarget) R.string.colour_chart_on_target else R.string.colour_chart_off_target,
+            names?.let { AppText.makerColour(it, d.id)?.shown } ?: ColourWords.name(d.id),
+        )
+    }
+    else -> AppText.get(R.string.colour_chart_colours_target, dots.count { it.onTarget }, dots.size)
+}
 
 /**
  * The colours in CIE 1976 u'v' over the Rec.709 (SDR) or P3 (HDR) triangle: rings are targets, dots the
@@ -532,20 +543,15 @@ fun GamutChart(
     modifier: Modifier = Modifier,
     highlight: String? = null,
     before: List<GamutChart.Dot> = emptyList(),
+    /**
+     * The form of the TV's own word for the colour when the chart is spoken (one colour), for a chart that belongs to a TV;
+     * null where there is no TV (the camera set-up), which speaks the app's own colour word.
+     */
+    names: MenuLanguage? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val active = highlight ?: if (dots.size == 1) dots.first().id else null
-    val summary = when {
-        dots.isEmpty() -> AppText.get(R.string.colour_chart)
-        dots.size == 1 -> {
-            val d = dots.first()
-            AppText.get(
-                if (d.onTarget) R.string.colour_chart_on_target else R.string.colour_chart_off_target,
-                capitalizedWords(d.id),
-            )
-        }
-        else -> AppText.get(R.string.colour_chart_colours_target, dots.count { it.onTarget }, dots.size)
-    }
+    val summary = gamutSummary(dots, names)
     val labelStyle = Fonts.micro.secondary()
     val gamutLabel = if (hdr) AppText.get(R.string.p3_hdr) else AppText.get(R.string.rec_sdr)
     Canvas(modifier.aspectRatio(1.4f).clearAndSetSemantics { contentDescription = summary }) {

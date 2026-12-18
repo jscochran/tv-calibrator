@@ -61,13 +61,25 @@ class EnglishTexts : TextSource {
     private fun format(raw: String, args: Array<out Any?>): String =
         if (args.isEmpty()) unescape(raw) else String.format(Locale.US, unescape(raw), *args)
 
-    override fun text(id: Int, args: Array<out Any?>): String = named(names[id] ?: error("no resource $id"), args)
+    override fun text(id: Int, args: Array<out Any?>): String = named(nameOf(id), args)
+
+    /** A text that is another one ("@string/name"), as Android reads it: that one, in the same language. */
+    private fun resolved(texts: Map<String, String>, name: String): String? {
+        val raw = texts[name] ?: return null
+        return if (raw.startsWith("@string/")) resolved(texts, raw.removePrefix("@string/")) else raw
+    }
 
     override fun named(name: String, args: Array<out Any?>): String =
-        format(strings[name] ?: error("no English text named $name"), args)
+        format(resolved(strings, name) ?: error("no English text named $name"), args)
 
     override fun englishNamed(name: String, args: Array<out Any?>): String =
-        format(english.strings[name] ?: error("no English text named $name"), args)
+        format(resolved(english.strings, name) ?: error("no English text named $name"), args)
+
+    override fun nameOf(id: Int): String = names[id] ?: error("no resource $id")
+
+    override fun idOf(name: String): Int = ids[name] ?: error("no resource named $name")
+
+    private val ids: Map<String, Int> by lazy { names.entries.associate { (id, name) -> name to id } }
 
     override fun plural(id: Int, quantity: Int, args: Array<out Any?>): String {
         val name = names[id] ?: error("no resource $id")

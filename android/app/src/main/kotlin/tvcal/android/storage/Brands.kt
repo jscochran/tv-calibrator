@@ -8,8 +8,10 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import androidx.annotation.StringRes
 import tvcal.android.AppText
 import tvcal.android.R
+import tvcal.android.TVName
 import tvcal.kit.ColourMenu
 import tvcal.kit.Report
 import tvcal.kit.SignalMode
@@ -50,49 +52,64 @@ enum class Brand(val rawValue: String) {
             OTHER -> AppText.get(R.string.brand_other)
         }
 
+    // What the TV shows (menus, controls, picture modes) is named in the form the TV's MenuLanguage asks for
+    // (AppText.menuNames): each text's English form is the one named here.
+
     /** What the brand calls the bright-end and dark-end white-balance controls. */
-    val gainName: String get() = "Gain"
-    val offsetName: String
+    fun gainName(names: MenuLanguage): String = AppText.name(names, R.string.tvcode_gain_else)
+    fun offsetName(names: MenuLanguage): String = AppText.name(
+        names,
+        when (this) {
+            SONY -> R.string.tvcode_offset_sony
+            PANASONIC -> R.string.tvcode_offset_panasonic
+            else -> R.string.tvcode_offset_else
+        },
+    )
+
+    @get:StringRes
+    private val whiteBalancePathText: Int
         get() = when (this) {
-            SONY -> "Bias"
-            PANASONIC -> "Cutoff"
-            else -> "Offset"
+            LG -> R.string.tvmenu_lg_wb_2pt
+            SAMSUNG -> R.string.tvcode_wb_samsung
+            SONY -> R.string.tvcode_wb_sony
+            TCL -> R.string.tvmenu_tcl_wb
+            HISENSE -> R.string.tvcode_wb_hisense
+            PANASONIC -> R.string.tvcode_wb_panasonic
+            PHILIPS -> R.string.tvcode_wb_philips
+            VIZIO -> R.string.tvcode_wb_vizio
+            TOSHIBA -> R.string.tvcode_wb_toshiba
+            SHARP -> R.string.tvcode_wb_sharp
+            ROKU -> R.string.tvmenu_button_advanced_picture_settings_e
+            OTHER -> R.string.tvmenu_white_balance_menu_often_under
         }
 
-    val whiteBalancePath: String
-        get() = when (this) {
-            LG -> AppText.get(R.string.tvmenu_lg_wb_2pt)
-            SAMSUNG -> "Picture › Expert Settings › White Balance (2 Point)"
-            SONY -> "Picture › Advanced settings › Colour › White balance"
-            TCL -> AppText.get(R.string.tvmenu_tcl_wb)
-            HISENSE -> "Picture › Picture Mode Settings › White Balance"
-            PANASONIC -> "Picture › Advanced Settings › White Balance (2p)"
-            PHILIPS -> "Picture › Advanced › Colour › Colour temperature › Custom"
-            VIZIO -> "Picture › Picture Mode Edit › Color Calibration › Color Temperature"
-            TOSHIBA -> "Picture › Advanced settings › White balance"
-            SHARP -> "Picture › Expert settings › White balance"
-            ROKU -> AppText.get(R.string.tvmenu_button_advanced_picture_settings_e)
-            OTHER -> AppText.get(R.string.tvmenu_white_balance_menu_often_under)
-        }
+    fun whiteBalancePath(names: MenuLanguage): String = AppText.name(names, whiteBalancePathText)
 
     /** Where the multipoint list is: the white-balance menu without LG's hint to pick 2 Point. */
-    val whiteBalanceMenu: String get() = if (this == LG) AppText.get(R.string.tvmenu_lg_wb) else whiteBalancePath
+    fun whiteBalanceMenu(names: MenuLanguage): TVName =
+        AppText.tvName(names, if (this == LG) R.string.tvmenu_lg_wb else whiteBalancePathText)
 
-    val colourMenuPath: String
+    @get:StringRes
+    private val colourMenuPathText: Int
         get() = when (this) {
-            LG -> "Picture › Advanced Settings › Colour › Colour Management System"
-            SAMSUNG -> "Picture › Expert Settings › Color Space Settings › Custom"
-            SONY -> "Picture › Advanced settings › Colour › Advanced colour adjustment"
-            TCL -> "Picture › Advanced settings › Colour tuner"
-            HISENSE -> "Picture › Picture Mode Settings › Color Tuner"
-            PANASONIC -> "Picture › Advanced Settings › Colour Management"
-            PHILIPS -> "Picture › Advanced › Colour › Colour control"
-            VIZIO -> "Picture › Picture Mode Edit › Color Calibration › Color Tuner"
-            TOSHIBA -> "Picture › Advanced settings › Colour tuner"
-            SHARP -> "Picture › Expert settings › Colour tuner"
-            ROKU -> AppText.get(R.string.tvmenu_button_advanced_picture_settings_e_2)
-            OTHER -> AppText.get(R.string.tvmenu_colour_management_menu_often_calle)
+            LG -> R.string.tvcode_cms_lg
+            SAMSUNG -> R.string.tvcode_cms_samsung
+            SONY -> R.string.tvcode_cms_sony
+            TCL -> R.string.tvcode_cms_tcl
+            HISENSE -> R.string.tvcode_cms_hisense
+            PANASONIC -> R.string.tvcode_cms_panasonic
+            PHILIPS -> R.string.tvcode_cms_philips
+            VIZIO -> R.string.tvcode_cms_vizio
+            TOSHIBA -> R.string.tvcode_cms_toshiba
+            SHARP -> R.string.tvcode_cms_sharp
+            ROKU -> R.string.tvmenu_button_advanced_picture_settings_e_2
+            OTHER -> R.string.tvmenu_colour_management_menu_often_calle
         }
+
+    fun colourMenuPath(names: MenuLanguage): String = AppText.name(names, colourMenuPathText)
+
+    /** [colourMenuPath] with its two halves, to name a control inside it. */
+    fun colourMenuPathName(names: MenuLanguage): TVName = AppText.tvName(names, colourMenuPathText)
 
     /** The usual colour menu type for the brand (the user confirms it). */
     val colourMenu: ColourMenu get() = if (this == SAMSUNG) ColourMenu.RGB_SLIDERS else ColourMenu.HSL
@@ -106,103 +123,115 @@ enum class Brand(val rawValue: String) {
         }
 
     /** The calibrated picture mode, per format. Cases in the Swift switch's order (the first match wins). */
-    fun pictureMode(mode: SignalMode): String = when {
+    fun pictureMode(mode: SignalMode, names: MenuLanguage): String = when {
         this == SAMSUNG && mode == SignalMode.DV ->
             AppText.get(R.string.tvmenu_samsung_tvs_dont_support_dolby)
-        this == LG && mode == SignalMode.DV -> AppText.get(R.string.tvmenu_dolby_vision_filmmaker_mode_or)
+        this == LG && mode == SignalMode.DV -> AppText.name(names, R.string.tvmenu_dolby_vision_filmmaker_mode_or)
         this == SONY && (mode == SignalMode.SDR || mode == SignalMode.HDR10 || mode == SignalMode.HDR10P) ->
-            AppText.get(R.string.tvmenu_professional_or_custom)
-        this == VIZIO && mode == SignalMode.DV -> "Dolby Vision Dark"
-        this == VIZIO -> "Calibrated Dark"
-        this == ROKU -> if (mode == SignalMode.DV) "Dolby Vision Dark" else "Movie"
-        this == PANASONIC && mode == SignalMode.DV -> AppText.get(R.string.tvmenu_dolby_vision_dark_or_dolby)
-        this == HISENSE && mode == SignalMode.SDR -> AppText.get(R.string.tvmenu_filmmaker_mode_or_theater_night)
-        this == SHARP && mode == SignalMode.SDR -> AppText.get(R.string.tvmenu_movie_or_filmmaker_mode)
-        mode == SignalMode.DV -> AppText.get(R.string.tvmenu_dolby_vision_dark_or_dolby)
-        mode == SignalMode.SDR -> AppText.get(R.string.tvmenu_filmmaker_mode_or_movie_cinema)
-        else -> AppText.get(R.string.tvmenu_filmmaker_mode_or_movie_cinema)   // (_, .hdr10), (_, .hdr10p)
+            AppText.name(names, R.string.tvmenu_professional_or_custom)
+        this == VIZIO && mode == SignalMode.DV -> AppText.name(names, R.string.tvcode_mode_vizio_dv)
+        this == VIZIO -> AppText.name(names, R.string.tvcode_mode_vizio)
+        this == ROKU -> AppText.name(names, if (mode == SignalMode.DV) R.string.tvcode_mode_roku_dv else R.string.tvcode_mode_roku)
+        this == PANASONIC && mode == SignalMode.DV -> AppText.name(names, R.string.tvmenu_dolby_vision_dark_or_dolby)
+        this == HISENSE && mode == SignalMode.SDR -> AppText.name(names, R.string.tvmenu_filmmaker_mode_or_theater_night)
+        this == SHARP && mode == SignalMode.SDR -> AppText.name(names, R.string.tvmenu_movie_or_filmmaker_mode)
+        mode == SignalMode.DV -> AppText.name(names, R.string.tvmenu_dolby_vision_dark_or_dolby)
+        mode == SignalMode.SDR -> AppText.name(names, R.string.tvmenu_filmmaker_mode_or_movie_cinema)
+        else -> AppText.name(names, R.string.tvmenu_filmmaker_mode_or_movie_cinema)   // (_, .hdr10), (_, .hdr10p)
     }
 
     /** Picture settings to make before measuring (after the picture mode). */
-    fun extras(mode: SignalMode): List<String> {
+    fun extras(mode: SignalMode, names: MenuLanguage): List<String> {
         val items = mutableListOf<String>()
+        fun add(@StringRes id: Int) { items += AppText.name(names, id) }
         when (this) {
             LG -> {
-                items += AppText.get(R.string.tvmenu_energy_saving_ai_brightness_off)
-                if (mode == SignalMode.SDR) items += "Gamma: BT.1886, Colour Temperature: Warm 50"
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_dynamic_tone_mapping_off)
+                add(R.string.tvmenu_energy_saving_ai_brightness_off)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_lg_sdr)
+                if (mode.isHDR) add(R.string.tvmenu_dynamic_tone_mapping_off)
             }
             SAMSUNG -> {
-                items += AppText.get(R.string.tvmenu_energy_saving_adaptive_brightness)
-                if (mode == SignalMode.SDR) items += "Colour Tone: Warm2, Gamma: BT.1886"
-                if (mode.isHDR) items += "HDR Tone Mapping: Static, ST.2084: 0"
-                items += AppText.get(R.string.tvmenu_readings_jumping_around_turn_off)
+                add(R.string.tvmenu_energy_saving_adaptive_brightness)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_samsung_sdr)
+                if (mode.isHDR) add(R.string.tvcode_items_samsung_hdr)
+                add(R.string.tvmenu_readings_jumping_around_turn_off)
             }
             SONY -> {
-                items += AppText.get(R.string.tvmenu_light_sensor_live_colour_advanced)
-                if (mode == SignalMode.SDR) items += "Colour temperature: Expert 1"
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_hdr_tone_mapping_off)
+                add(R.string.tvmenu_light_sensor_live_colour_advanced)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_sony_sdr)
+                if (mode.isHDR) add(R.string.tvmenu_hdr_tone_mapping_off)
             }
             TCL, HISENSE, TOSHIBA, SHARP -> {
-                items += AppText.get(R.string.tvmenu_dynamic_contrast_eco_energy_saving)
-                if (mode == SignalMode.SDR) items += AppText.get(R.string.tvmenu_colour_temperature_warm_or_low)
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_any_dynamic_tone_mapping_off)
-                if (this == HISENSE || this == TCL) items += AppText.get(R.string.tvmenu_local_dimming_low_or_medium)
+                add(R.string.tvmenu_dynamic_contrast_eco_energy_saving)
+                if (mode == SignalMode.SDR) add(R.string.tvmenu_colour_temperature_warm_or_low)
+                if (mode.isHDR) add(R.string.tvmenu_any_dynamic_tone_mapping_off)
+                if (this == HISENSE || this == TCL) add(R.string.tvmenu_local_dimming_low_or_medium)
             }
             PANASONIC -> {
-                items += AppText.get(R.string.tvmenu_ambient_sensor_dynamic_contrast_of)
-                if (mode == SignalMode.SDR) items += "Colour Temperature: Warm2"
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_hdr_brightness_enhancer_dynamic_hd)
+                add(R.string.tvmenu_ambient_sensor_dynamic_contrast_of)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_panasonic_sdr)
+                if (mode.isHDR) add(R.string.tvmenu_hdr_brightness_enhancer_dynamic_hd)
             }
             PHILIPS -> {
-                items += AppText.get(R.string.tvmenu_ambilight_light_sensor_dynamic_con)
-                if (mode == SignalMode.SDR) items += "Colour temperature: Warm"
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_hdr_plus_tone_mapping_off)
+                add(R.string.tvmenu_ambilight_light_sensor_dynamic_con)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_philips_sdr)
+                if (mode.isHDR) add(R.string.tvmenu_hdr_plus_tone_mapping_off)
             }
             VIZIO -> {
-                items += AppText.get(R.string.tvmenu_auto_brightness_control_off_contra)
-                if (mode == SignalMode.SDR) items += AppText.get(R.string.tvmenu_color_temperature_normal_vizios_fi)
+                add(R.string.tvmenu_auto_brightness_control_off_contra)
+                if (mode == SignalMode.SDR) add(R.string.tvmenu_color_temperature_normal_vizios_fi)
             }
             ROKU -> {
-                items += AppText.get(R.string.tvmenu_dynamic_contrast_action_smoothing)
-                if (mode == SignalMode.SDR) items += "Color temperature: Warm"
+                add(R.string.tvmenu_dynamic_contrast_action_smoothing)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_roku_sdr)
             }
             OTHER -> {
-                items += AppText.get(R.string.tvmenu_energy_saving_light_sensors_contra)
-                if (mode == SignalMode.SDR) items += "Colour temperature: Warm"
-                if (mode.isHDR) items += AppText.get(R.string.tvmenu_dynamic_tone_mapping_off_2)
+                add(R.string.tvmenu_energy_saving_light_sensors_contra)
+                if (mode == SignalMode.SDR) add(R.string.tvcode_items_other_sdr)
+                if (mode.isHDR) add(R.string.tvmenu_dynamic_tone_mapping_off_2)
             }
         }
-        if (mode == SignalMode.HDR10P) items += AppText.get(R.string.tvmenu_hdr10_mode_plain_setting_not)
+        if (mode == SignalMode.HDR10P) add(R.string.tvmenu_hdr10_mode_plain_setting_not)
         return items.toList()
     }
 
     /** Everything to set before measuring, as one list (picture mode first). */
-    fun setup(mode: SignalMode): List<String> = listOf(AppText.get(R.string.picture_mode, pictureMode(mode))) + extras(mode)
+    fun setup(mode: SignalMode, names: MenuLanguage): List<String> =
+        listOf(AppText.name(names, R.string.picture_mode, pictureMode(mode, names))) + extras(mode, names)
 
     /** Where the TV's colour gamut setting is, and what it should be. */
-    val gamutSetting: String
-        get() = when (this) {
-            LG -> AppText.get(R.string.tvmenu_picture_advanced_settings_colour_c_2)
-            SAMSUNG -> AppText.get(R.string.tvmenu_picture_expert_settings_color_spac_2)
-            SONY -> AppText.get(R.string.tvmenu_live_colour_off)
-            else -> AppText.get(R.string.tvmenu_colour_gamut_or_colour_space)
-        }
+    fun gamutSetting(names: MenuLanguage): String = AppText.name(
+        names,
+        when (this) {
+            LG -> R.string.tvmenu_picture_advanced_settings_colour_c_2
+            SAMSUNG -> R.string.tvmenu_picture_expert_settings_color_spac_2
+            SONY -> R.string.tvmenu_live_colour_off
+            else -> R.string.tvmenu_colour_gamut_or_colour_space
+        },
+    )
 
     /**
      * What this brand calls the colour menu's three controls (Swift tuple `cmsNames`): LG says Tint and
      * Luminance, Sony Lightness; most others say Hue, Saturation and Luminance.
      */
-    val cmsNames: CmsNames
+    private val cmsNameTexts: List<Int>
         get() = when (this) {
-            LG -> CmsNames("Tint", "Saturation", "Luminance")
-            SONY -> CmsNames("Hue", "Saturation", "Lightness")
-            VIZIO -> CmsNames("Hue", "Saturation", "Brightness")
-            else -> CmsNames("Hue", "Saturation", "Luminance")
+            LG -> listOf(R.string.tvcode_cmsname_lg_hue, R.string.tvcode_cmsname_lg_saturation, R.string.tvcode_cmsname_lg_brightness)
+            SONY -> listOf(R.string.tvcode_cmsname_sony_hue, R.string.tvcode_cmsname_sony_saturation, R.string.tvcode_cmsname_sony_brightness)
+            VIZIO -> listOf(R.string.tvcode_cmsname_vizio_hue, R.string.tvcode_cmsname_vizio_saturation, R.string.tvcode_cmsname_vizio_brightness)
+            else -> listOf(R.string.tvcode_cmsname_else_hue, R.string.tvcode_cmsname_else_saturation, R.string.tvcode_cmsname_else_brightness)
         }
 
+    fun cmsNames(names: MenuLanguage): CmsNames =
+        cmsNameTexts.map { AppText.name(names, it) }.let { (h, s, b) -> CmsNames(h, s, b) }
+
+    /** The colour's name and one of the menu's three control names (0 hue, 1 saturation, 2 brightness) as one name: "Ciano Tonalidade (Cyan Tint)". */
+    fun colourControlName(names: MenuLanguage, colour: TVName, control: Int): String =
+        AppText.joinNames(names, " ", colour, cmsNameTexts.map { AppText.tvName(names, it) }[control])
+
     /** "Tint / Saturation / Luminance". */
-    val cmsMenuLabel: String get() = cmsNames.let { "${it.hue} / ${it.saturation} / ${it.brightness}" }
+    fun cmsMenuLabel(names: MenuLanguage): String =
+        AppText.joinNames(names, " / ", *cmsNameTexts.map { AppText.tvName(names, it) }.toTypedArray())
 
     companion object {
         fun from(raw: String): Brand? = entries.firstOrNull { it.rawValue == raw }
@@ -240,12 +269,11 @@ object MultipointSerializer : KSerializer<Multipoint> {
 }
 
 /** Swift `extension ColourMenu { var label }`. */
-val ColourMenu.label: String
-    get() = when (this) {
-        ColourMenu.RGB_SLIDERS -> AppText.get(R.string.tvmenu_red_green_blue_sliders)
-        ColourMenu.HSL -> AppText.get(R.string.tvmenu_hue_saturation_luminance)
-        ColourMenu.OFF -> AppText.get(R.string.option_none)
-    }
+fun ColourMenu.label(names: MenuLanguage): String = when (this) {
+    ColourMenu.RGB_SLIDERS -> AppText.name(names, R.string.tvmenu_red_green_blue_sliders)
+    ColourMenu.HSL -> AppText.name(names, R.string.tvmenu_hue_saturation_luminance)
+    ColourMenu.OFF -> AppText.get(R.string.option_none)
+}
 
 /** Swatch colours (sRGB 0-1) for the six colour patches, keyed by colour id. */
 val colourSwatch: Map<String, Triple<Double, Double, Double>> = mapOf(
@@ -305,15 +333,16 @@ enum class PanelType(val rawValue: String) {
  */
 object GamutCheck {
     /** A note for the Before results and the Colours step, or null when the colours are in range. */
-    fun note(report: Report, mode: SignalMode, brand: Brand): String? {
+    fun note(report: Report, mode: SignalMode, brand: Brand, names: MenuLanguage): String? {
         val primaries = report.colours.filter { it.name.uppercase() in PRIMARIES }
         // Stronger: well outside the target, or far brighter than it next to the TV's own white.
         val over = primaries.count { it.sat > 10 || it.lum > 40 }
         val under = primaries.count { it.sat < -12 }
         if (!(over >= 2 || under >= 2)) return null
-        return AppText.get(
+        return AppText.name(
+            names,
             if (over >= 2) R.string.your_tv_is_showing_stronger_colours else R.string.your_tv_is_showing_weaker_colours,
-            mode.label, brand.gamutSetting,
+            mode.label, brand.gamutSetting(names),
         )
     }
 

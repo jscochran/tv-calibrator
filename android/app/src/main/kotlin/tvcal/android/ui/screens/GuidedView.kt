@@ -457,10 +457,10 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
                 symbol = null, tint = Theme.accent,
                 title = if (isDemo) AppText.get(R.string.real_tv_picture_settings)
                 else if (generic) AppText.get(R.string.set_up_tv) else AppText.get(R.string.set_up, brand.label),
-                text = AppText.get(R.string.tv_open_picture_match_these),
+                text = AppText.name(AppText.menuNames(guided.tv), R.string.tv_open_picture_match_these),
                 extra = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GuidedSettingsList(brand.setup(mode))
+                        GuidedSettingsList(brand.setup(mode, AppText.menuNames(guided.tv)))
                         Text(
                             if (generic) AppText.get(R.string.menu_names_vary_tv)
                             else AppText.get(R.string.menu_names_may_vary_little, brand.label),
@@ -565,27 +565,30 @@ private fun GuidedNoticeCard(title: String, titleColour: Color, text: String, bi
 }
 
 /** One TV setting: "Picture mode" over "Filmmaker Mode". */
-private data class GuidedSettingRow(val label: String?, val value: String)
+internal data class GuidedSettingRow(val label: String?, val value: String)
 
-/** The TV settings to make, ticked ("Name: value" split as label over value; two-setting items split on ", "). */
-@Composable
-private fun GuidedSettingsList(items: List<String>) {
-    val rows = remember(items) {
-        val out = mutableListOf<GuidedSettingRow>()
-        for (item in items) {
-            // "Gamma: BT.1886, Colour Temperature: Warm 50" holds two settings.
-            val parts = if (item.split(": ").size > 2) item.split(", ") else listOf(item)
-            for (part in parts) {
-                val r = part.indexOf(": ")
-                if (r >= 0) {
-                    out.add(GuidedSettingRow(part.substring(0, r), part.substring(r + 2)))
-                } else {
-                    out.add(GuidedSettingRow(null, part))
-                }
+/** The rows of the TV settings to make ("Name: value" split as label over value; two-setting items split on ", "). */
+internal fun settingRows(items: List<String>): List<GuidedSettingRow> {
+    val out = mutableListOf<GuidedSettingRow>()
+    for (item in items) {
+        // "Gamma: BT.1886, Colour Temperature: Warm 50" holds two settings.
+        val parts = if (item.split(": ").size > 2) item.split(", ") else listOf(item)
+        for (part in parts) {
+            val r = part.indexOf(": ")
+            if (r >= 0) {
+                out.add(GuidedSettingRow(part.substring(0, r), part.substring(r + 2)))
+            } else {
+                out.add(GuidedSettingRow(null, part))
             }
         }
-        out.toList()
     }
+    return out.toList()
+}
+
+/** The TV settings to make, ticked ([settingRows]). */
+@Composable
+private fun GuidedSettingsList(items: List<String>) {
+    val rows = remember(items) { settingRows(items) }
     Card(spacing = 0.dp) {
         rows.forEach { row ->
             Row(
@@ -833,7 +836,7 @@ private fun QuickResults(
         if (which == QuickWhich.BEFORE) {
             Text(AppText.get(R.string.your_starting_point), style = Fonts.stepTitleStyle)
             if (!tv.isDemo) {
-                val note = GamutCheck.note(report, guided.mode, tv.brand)
+                val note = GamutCheck.note(report, guided.mode, tv.brand, AppText.menuNames(tv))
                 if (note != null) TipRow(TipTone.LIMIT, note)
             }
             ReportSummary(

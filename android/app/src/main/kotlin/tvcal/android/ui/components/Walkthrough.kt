@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import tvcal.android.AppText
 import tvcal.android.R
 import tvcal.android.profiles.onYouTube
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.TVCalTheme
@@ -458,10 +459,13 @@ private fun DrawScope.drawArtTV(tv: Rect) {
 /** Swift `CGRect.insetBy(dx:dy:)`. */
 private fun Rect.insetBy(dx: Float, dy: Float): Rect = Rect(left + dx, top + dy, right - dx, bottom - dy)
 
-/** A white-balance menu on the TV: R, G, B sliders for 2-point ([points] <= 3), or one slider per point. */
+/**
+ * A white-balance menu on the TV: R, G, B sliders for 2-point ([points] <= 3), or one slider per point. [names]:
+ * how the TV's sliders are named in its description.
+ */
 @Composable
-fun WhiteBalanceArt(points: Int, modifier: Modifier = Modifier) {
-    val description = if (points <= 3) AppText.get(R.string.red_green_blue_sliders) else AppText.get(R.string.points_sliders, points)
+fun WhiteBalanceArt(points: Int, names: MenuLanguage, modifier: Modifier = Modifier) {
+    val description = if (points <= 3) AppText.name(names, R.string.red_green_blue_sliders) else AppText.get(R.string.points_sliders, points)
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { contentDescription = description }) {
         val u = density
         val tv = artTVRect()
@@ -494,9 +498,12 @@ fun WhiteBalanceArt(points: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** A colour menu on the TV: three slider rows (H/S/B or R/G/B), or "No colour sliders" when OFF. */
+/**
+ * A colour menu on the TV: three slider rows (H/S/B or R/G/B), or "No colour sliders" when OFF. [names]: how the
+ * TV's sliders are named in its description.
+ */
 @Composable
-fun ColourMenuArt(menu: ColourMenu, modifier: Modifier = Modifier) {
+fun ColourMenuArt(menu: ColourMenu, names: MenuLanguage, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val labels = when (menu) {
         ColourMenu.HSL -> listOf("H", "S", "B")
@@ -505,8 +512,8 @@ fun ColourMenuArt(menu: ColourMenu, modifier: Modifier = Modifier) {
     }
     val description = when (menu) {
         ColourMenu.OFF -> AppText.get(R.string.no_colour_menu)
-        ColourMenu.HSL -> AppText.get(R.string.hue_saturation_brightness_sliders)
-        ColourMenu.RGB_SLIDERS -> AppText.get(R.string.red_green_blue_sliders)
+        ColourMenu.HSL -> AppText.name(names, R.string.hue_saturation_brightness_sliders)
+        ColourMenu.RGB_SLIDERS -> AppText.name(names, R.string.red_green_blue_sliders)
     }
     val emptyStyle = Fonts.tiny.secondary()
     val labelStyle = Fonts.micro
@@ -555,8 +562,8 @@ private fun WalkArtPreview() {
             WalkArtPanel(height = 120.dp) { DarkRoomArt() }
             WalkArtPanel(height = 120.dp) { FormatOrderArt(SignalMode.HDR10) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { WhiteBalanceArt(20, Modifier.fillMaxSize()) }
-                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { ColourMenuArt(ColourMenu.HSL, Modifier.fillMaxSize()) }
+                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { WhiteBalanceArt(20, MenuLanguage.ENGLISH, Modifier.fillMaxSize()) }
+                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { ColourMenuArt(ColourMenu.HSL, MenuLanguage.ENGLISH, Modifier.fillMaxSize()) }
             }
         }
     }

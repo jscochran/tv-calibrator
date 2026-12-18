@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.storage.PanelType
 import tvcal.android.ui.theme.Fonts
@@ -810,7 +811,7 @@ fun ResultScores(report: Report, hdr: Boolean, modifier: Modifier = Modifier, be
 @Composable
 fun ResultWarnings(warnings: List<String>, modifier: Modifier = Modifier) {
     for (w in warnings) {
-        Text(w, modifier.fillMaxWidth(), style = Fonts.small.copy(color = Theme.limit))
+        Text(AppText.text(w), modifier.fillMaxWidth(), style = Fonts.small.copy(color = Theme.limit))
     }
 }
 

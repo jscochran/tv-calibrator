@@ -243,17 +243,17 @@ object Guided {
     /** Does the reading look like the pattern we asked for? Catches the wrong file playing. */
     fun mismatch(patch: Patch, xyz: Vec3, hdr: Boolean, whiteY: Double?): String? {
         val p = patch
-        if (xyz.y <= 0) return "The camera sees black."
+        if (xyz.y <= 0) return msg("kit_camera_sees_black")
         val r = ColourMath.polar(ColourMath.xyzToXY(xyz)).r
         val neutral = p.kind == PatchKind.WHITE || p.kind == PatchKind.GREY
-        if (neutral && r > 0.05) return "The camera is seeing a colour, not a grey."
-        if (p.kind == PatchKind.COLOUR && r < 0.03) return "The camera is seeing a grey, not a colour."
+        if (neutral && r > 0.05) return msg("kit_camera_seeing_colour_not_grey")
+        if (p.kind == PatchKind.COLOUR && r < 0.03) return msg("kit_camera_seeing_grey_not_colour")
         val wY = whiteY
         val level = p.level
         if (wY != null && wY != 0.0 && neutral && level != null) {
             val exp = if (hdr) ColourMath.pqDecode(level) * wY / 100.0 else wY * level.pow(2.4)
             if (exp > 0 && !(0.4 < xyz.y / exp && xyz.y / exp < 2.5)) {
-                return "The brightness doesn't match this pattern."
+                return msg("kit_brightness_doesnt_match_pattern")
             }
         }
         return null
@@ -337,9 +337,9 @@ data class LiveAnalysis(
                 for (j in 1 until vals.size) if (vals[j] < vals[mn]) mn = j
                 val names = listOf("Red", "Green", "Blue")
                 out.advice = if (vals[mx] - vals[mn] <= 0.01) {
-                    "White is on target."
+                    msg("kit_white_target")
                 } else {
-                    "${names[mx]} is high and ${names[mn]} is low: lower ${names[mx]} or raise ${names[mn]}."
+                    msg("kit_high_low_lower_or_raise", names[mx], names[mn], names[mx], names[mn])
                 }
             } else {
                 val tg = Patterns.colourTargets(hdr)

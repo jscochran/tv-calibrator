@@ -375,7 +375,7 @@ object Log {
             out.append("| ${capitalized(c.name)} | ${cfmt(c.de, 2)} | ${cfmt(c.sat, 1, plus = true)}% | ")
             out.append("${cfmt(c.hue, 1, plus = true)}° | ${cfmt(c.lum, 1, plus = true)}% |\n")
         }
-        for (w in rep.warnings) out.append("\nWarning: $w\n")
+        for (w in rep.warnings) out.append("\nWarning: ${AppText.english(w)}\n")
         return out.toString()
     }
 

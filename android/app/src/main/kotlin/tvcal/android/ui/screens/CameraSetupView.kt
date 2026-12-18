@@ -720,7 +720,7 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
                         BalanceBar(label = "Blue", value = bal.z - 1, colour = Theme.blue)
                     }
                     val adv = a.advice
-                    if (adv != null) TipRow(if (onTarget) TipTone.OK else TipTone.ACTION, adv)
+                    if (adv != null) TipRow(if (onTarget) TipTone.OK else TipTone.ACTION, AppText.text(adv))
                 } else if (name != null && t != null) {
                     Eyebrow("Live · colour · ${camCap(name)}")
                     LiveReadingBlock(a)

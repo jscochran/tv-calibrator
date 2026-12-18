@@ -87,7 +87,7 @@ object Analysis {
         val warnings = mutableListOf<String>()
         val W = meas["W0"]
         if (W == null) {
-            warnings.add("No 100% white reading - can't analyse this round.")
+            warnings.add(msg("kit_no_white_reading_cant_analyse"))
             return Report(warnings = warnings.toList())
         }
         var drift: Double? = null
@@ -97,17 +97,15 @@ object Analysis {
             val d = (W1.y / Yw - 1) * 100
             drift = d
             if (abs(d) > 3) {
-                warnings.add("Brightness drifted ${cfmt(d, 1, plus = true)}% during the run (TV not warmed up, " +
-                    "or auto-brightness/energy saving still on).")
+                warnings.add(msg("kit_brightness_drifted_during_run_tv", cfmt(d, 1, plus = true)))
             }
         }
         // missed patches, in the video's order
         for (p in seq.patches) {
             val m = meas.missed[p.id] ?: continue
             val took = swiftMaxOf(m.readings) ?: 0.0
-            warnings.add("${m.name}: no reading. " + (if (took != 0.0)
-                "The camera's readings took up to ${cfmt(took, 1)}s on it, against ${gfmt(m.hold)}s on screen."
-            else "The camera didn't return anything while it was on screen."))
+            warnings.add(if (took != 0.0) msg("kit_no_reading_took", m.name, cfmt(took, 1), gfmt(m.hold))
+            else msg("kit_no_reading_nothing", m.name))
         }
         val greys = mutableListOf<GreyResult>()
         var prevY = 0.0
@@ -118,8 +116,7 @@ object Analysis {
             val rgb = ColourMath.xyzToRGB709(XYZ)
             val Y = XYZ.y
             if (Y < prevY * 0.95 && !hdr) {
-                warnings.add("${p.name} is darker than the step before it - timing may be off, " +
-                    "or the TV is clipping/tone-mapping.")
+                warnings.add(msg("kit_darker_than_step_before_timing", p.name))
             }
             prevY = Y
             val tgt = if (hdr) ColourMath.pqDecode(level) else Yw * level.pow(2.4)
@@ -133,8 +130,7 @@ object Analysis {
             val pk = swiftMaxOf(greys.map { it.Y }) ?: 0.0
             peak = pk
             val names = clip.joinToString(", ") { it.name.split(" (")[0] }
-            warnings.add("The TV tops out around ${cfmt(pk, 0)} cd/m² - steps above that " +
-                "($names) are left out of the corrections.")
+            warnings.add(msg("kit_tv_tops_out_around_cd", cfmt(pk, 0), names))
         }
         val tg = Patterns.colourTargets(hdr)
         // HDR: judge colours against the TV's own 100-nit white, so an overall HDR brightness
@@ -209,8 +205,8 @@ object Analysis {
     /** "Excellent", "Very good"... for a dE. "" for null or NaN. */
     fun scoreWord(de: Double?): String {
         if (de == null || de.isNaN()) return ""
-        return if (de < 1) "Excellent" else if (de < 2) "Very good" else if (de < 3) "Good"
-        else if (de < 5) "Noticeably off" else "Clearly off"
+        return if (de < 1) msg("excellent") else if (de < 2) msg("very_good") else if (de < 3) msg("good")
+        else if (de < 5) msg("noticeably_off") else msg("kit_clearly_off")
     }
 
     /** Which neighbouring colour a hue error leans toward. */

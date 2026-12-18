@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.R
 import tvcal.android.storage.PanelType
@@ -114,13 +115,13 @@ fun ResultsView(
     val context = LocalContext.current
 
     val headline = if (before == null) {
-        "Your picture, measured."
+        AppText.get(R.string.your_picture_measured)
     } else {
         val now = Analysis.greyAverage(report, hdr)
         val was = Analysis.greyAverage(before, hdr)
-        if (now.isFinite() && was.isFinite() && now > was + 0.3) "Not quite there yet." else "A more natural picture."
+        if (now.isFinite() && was.isFinite() && now > was + 0.3) AppText.get(R.string.not_quite_there_yet) else AppText.get(R.string.more_natural_picture)
     }
-    val shareTitle = "$tvName · calibration results"
+    val shareTitle = AppText.get(R.string.calibration_results, tvName)
     val marginDE = margin?.let { app.profiles.marginDE(it) }
 
     // The shareable summary, drawn off screen into this layer and saved as a PNG (Swift renderSummary()).
@@ -171,7 +172,7 @@ fun ResultsView(
         ReportPanel {
             Row(Modifier.fillMaxWidth()) {
                 Text(
-                    if (before != null) "BEFORE → AFTER" else "MEASURED",
+                    if (before != null) AppText.get(R.string.before_after) else AppText.get(R.string.measured_badge),
                     style = Fonts.badge.tracking(0.8f),
                     color = Theme.accent,
                     modifier = Modifier.alignByBaseline(),
@@ -201,7 +202,7 @@ fun ResultsView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LinkButton(
-                    "Grey by grey",
+                    AppText.get(R.string.grey_by_grey),
                     onClick = onOpenCharts,
                     style = Fonts.callout14,
                     leadingIcon = Symbols.chart,
@@ -211,7 +212,7 @@ fun ResultsView(
                 Spacer(Modifier.weight(1f))
                 val png = sharePng
                 LinkButton(
-                    "Share",
+                    AppText.get(R.string.action_share),
                     onClick = { if (png != null) shareResultsImage(context, png, shareTitle) },
                     style = Fonts.callout14,
                     enabled = png != null,
@@ -283,7 +284,7 @@ fun ResultsChartsView(
     onBack: () -> Unit,
     before: Report? = null,
 ) {
-    ScreenScaffold(title = "Grey by grey", leading = NavLeading.BACK, onLeading = onBack) {
+    ScreenScaffold(title = AppText.get(R.string.grey_by_grey), leading = NavLeading.BACK, onLeading = onBack) {
         ScreenColumn {
             Row(
                 Modifier.fillMaxWidth(),
@@ -337,7 +338,7 @@ fun ShareSummaryCard(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(22.dp),
             )
-            Text("TV Calibrator", style = Fonts.bodyStrong, color = Color.White)
+            Text(AppText.get(R.string.tv_calibrator), style = Fonts.bodyStrong, color = Color.White)
             Spacer(Modifier.weight(1f))
             ModeBadge(mode)
         }
@@ -352,7 +353,7 @@ fun ShareSummaryCard(
                 autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 0.5.sp),
             )
             Text(
-                (if (before != null) "Before → after · " else "Measured · ") + dateLong(date),
+                AppText.get(if (before != null) R.string.before_after_date else R.string.measured_date, dateLong(date)),
                 style = Fonts.captionBrand.secondary(),
             )
         }
@@ -360,7 +361,7 @@ fun ShareSummaryCard(
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth()) {
             Text(
-                "by Slidebean",
+                AppText.get(R.string.by_slidebean),
                 style = Fonts.callout14,
                 color = Theme.accent,
                 modifier = Modifier.alignByBaseline(),
@@ -369,7 +370,7 @@ fun ShareSummaryCard(
             Spacer(Modifier.width(24.dp))
             Spacer(Modifier.weight(1f))
             Text(
-                "Measured with phone",
+                AppText.get(R.string.measured_with_phone),
                 style = Fonts.tiny.secondary(),
                 modifier = Modifier.alignByBaseline(),
             )

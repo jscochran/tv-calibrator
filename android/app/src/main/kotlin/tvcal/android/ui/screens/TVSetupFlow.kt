@@ -44,7 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.storage.Brand
 import tvcal.android.storage.Multipoint
 import tvcal.android.storage.PanelType
@@ -118,8 +120,8 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
 
     val pages = listOf(
         WalkPage(
-            title = "Which screen is this?",
-            text = "You can change these details later.",
+            title = AppText.get(R.string.which_screen),
+            text = AppText.get(R.string.you_can_change_these_details),
             extra = {
                 NameAndBrand(
                     name = name,
@@ -134,13 +136,13 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             },
         ),
         WalkPage(
-            title = "What kind of screen is it?",
-            text = "The camera reads each kind differently. The model name or the box usually says.",
+            title = AppText.get(R.string.what_kind_screen),
+            text = AppText.get(R.string.camera_reads_each_kind_differently),
             extra = { PanelChoice(selection = panel, onSelect = { panel = it }) },
         ),
         WalkPage(
-            title = "Its white balance menu",
-            text = "On the TV, open ${brand.whiteBalancePath}",
+            title = AppText.get(R.string.white_balance_menu),
+            text = AppText.get(R.string.tv_open, brand.whiteBalancePath),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, modifier = Modifier.fillMaxSize()) }
@@ -152,8 +154,8 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             },
         ),
         WalkPage(
-            title = "Its colour menu",
-            text = "On the TV, open ${brand.colourMenuPath}. Which controls can you see?",
+            title = AppText.get(R.string.colour_menu),
+            text = AppText.get(R.string.tv_open_which_controls_can, brand.colourMenuPath),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, modifier = Modifier.fillMaxSize()) }
@@ -182,17 +184,17 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             Column(Modifier.fillMaxSize()) {
                 // The inline title with the cancellation X (Swift accessibilityLabel "Cancel").
                 NavBar(
-                    if (tv == null) "Add a Screen" else "Screen settings",
+                    if (tv == null) AppText.get(R.string.add_screen) else AppText.get(R.string.screen_settings),
                     leading = NavLeading.CLOSE,
                     onLeading = onDismiss,
-                    leadingLabel = "Cancel",
+                    leadingLabel = AppText.get(R.string.action_cancel),
                 )
                 PinnedActionHost(Modifier.weight(1f).fillMaxWidth().nestedScroll(dismissKeyboard)) {
                     ScreenColumn {
                         Walkthrough(
                             pages = pages,
-                            finishTitle = if (tv == null) "Add this screen" else "Save",
-                            section = "Screen details",
+                            finishTitle = if (tv == null) AppText.get(R.string.add_screen_2) else AppText.get(R.string.action_save),
+                            section = AppText.get(R.string.screen_details),
                             canAdvance = { i -> i != 0 || trimmedName.isNotEmpty() },
                             onFinish = { save() },
                         )
@@ -212,7 +214,7 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
     val fieldShape = RoundedCornerShape(14.dp)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Screen name", style = Fonts.captionBrand, color = Color.White)
+            Text(AppText.get(R.string.screen_name), style = Fonts.captionBrand, color = Color.White)
             // Swift TextField: 16 pt, 16 pt sides, at least 54 tall, on a card with a 1 pt hairline that
             // turns teal while focused; the prompt in the secondary colour.
             BasicTextField(
@@ -239,14 +241,14 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (name.isEmpty()) {
-                            Text("e.g. Living room OLED", style = Fonts.brand(16f), color = Theme.textSecondary, maxLines = 1)
+                            Text(AppText.get(R.string.e_g_living_room_oled), style = Fonts.brand(16f), color = Theme.textSecondary, maxLines = 1)
                         }
                         inner()
                     }
                 },
             )
         }
-        Text("Brand", style = Fonts.captionBrand, color = Color.White)
+        Text(AppText.get(R.string.brand), style = Fonts.captionBrand, color = Color.White)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             for (row in Brand.entries.chunked(3)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -255,7 +257,7 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
                 }
             }
         }
-        Text("Choose the name you’ll recognise from the sofa.", style = Fonts.captionBrand.secondary())
+        Text(AppText.get(R.string.choose_name_youll_recognise_from), style = Fonts.captionBrand.secondary())
     }
 }
 
@@ -362,13 +364,13 @@ fun MultipointChoice(
     modifier: Modifier = Modifier,
 ) {
     fun title(m: Multipoint): String = when (m) {
-        Multipoint.NONE -> "Only 2 points"
-        Multipoint.TEN -> "10 points"
-        Multipoint.TWENTY -> "20 points"
+        Multipoint.NONE -> AppText.get(R.string.only_points)
+        Multipoint.TEN -> AppText.get(R.string.points)
+        Multipoint.TWENTY -> AppText.get(R.string.points_2)
     }
 
     fun detail(m: Multipoint): String = when (m) {
-        Multipoint.NONE -> "Gain and ${brand.offsetName}"
+        Multipoint.NONE -> AppText.get(R.string.gain, brand.offsetName)
         Multipoint.TEN -> "10%, 20% … 100%"
         Multipoint.TWENTY -> "5%, 10% … 100%"
     }
@@ -381,11 +383,11 @@ fun MultipointChoice(
                 art = Symbols.sliders,
                 onClick = { onChange(m, true) },
                 detail = detail(m),
-                note = if (m == brand.multipoint) "Usual for ${brand.label}" else null,
+                note = if (m == brand.multipoint) AppText.get(R.string.usual_for, brand.label) else null,
             )
         }
         ChoiceTile(
-            title = "Not sure: ask me when we get there",
+            title = AppText.get(R.string.not_sure_ask_me_when),
             selected = !known,
             art = Symbols.sliders,
             onClick = { onChange(brand.multipoint, false) },
@@ -404,8 +406,8 @@ fun ColourMenuChoice(
 ) {
     fun title(c: ColourMenu): String = when (c) {
         ColourMenu.HSL -> brand.cmsMenuLabel
-        ColourMenu.RGB_SLIDERS -> "Red / Green / Blue"
-        ColourMenu.OFF -> "No colour menu"
+        ColourMenu.RGB_SLIDERS -> AppText.get(R.string.red_green_blue)
+        ColourMenu.OFF -> AppText.get(R.string.no_colour_menu)
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -415,11 +417,11 @@ fun ColourMenuChoice(
                 selected = known && selection == c,
                 art = Symbols.sliders,
                 onClick = { onChange(c, true) },
-                note = if (c == brand.colourMenu) "Usual for ${brand.label}" else null,
+                note = if (c == brand.colourMenu) AppText.get(R.string.usual_for, brand.label) else null,
             )
         }
         ChoiceTile(
-            title = "Not sure",
+            title = AppText.get(R.string.not_sure),
             selected = !known,
             art = Symbols.sliders,
             onClick = { onChange(brand.colourMenu, false) },
@@ -441,12 +443,12 @@ fun MenuQuestionCard(tv: TVRecord, colours: Boolean, modifier: Modifier = Modifi
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (colours) "First: your TV’s colour menu" else "First: your TV’s white balance menu",
+            if (colours) AppText.get(R.string.first_your_tvs_colour_menu) else AppText.get(R.string.first_your_tvs_white_balance),
             style = Fonts.stepTitleStyle,
         )
         Text(
-            if (colours) "On the TV, open ${tv.brand.colourMenuPath}. Which sliders does each colour have?"
-            else "On the TV, open ${tv.brand.whiteBalancePath} and look for a 10 or 20 point option. Which does it have?",
+            if (colours) AppText.get(R.string.tv_open_which_sliders_does, tv.brand.colourMenuPath)
+            else AppText.get(R.string.tv_open_look_for_or, tv.brand.whiteBalancePath),
             style = Fonts.bodyBrand.secondary().lineSpacing(4f),
         )
         if (colours) {
@@ -464,7 +466,7 @@ fun MenuQuestionCard(tv: TVRecord, colours: Boolean, modifier: Modifier = Modifi
         }
     }
 
-    PinnedAction("Continue", enabled = known) {
+    PinnedAction(AppText.get(R.string.action_continue), enabled = known) {
         val t = if (colours) {
             tv.copy(colourMenu = colourMenu, colourMenuKnown = true)
         } else {

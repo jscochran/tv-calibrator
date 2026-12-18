@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.R
 import tvcal.android.ui.components.FullScreenSheet
@@ -74,8 +75,8 @@ fun WelcomeView(onFinish: () -> Unit, onDismiss: () -> Unit) {
         if (explainer != null) {
             add(
                 WalkPage(
-                    title = "New to calibration? Start with the video",
-                    text = "This app goes with Slidebean's videos on what calibration does to a TV's picture, with a full session start to finish. If you haven't seen them, they're worth a few minutes first.",
+                    title = AppText.get(R.string.new_to_calibration_start_with_the),
+                    text = AppText.get(R.string.this_app_goes_with_slidebeans_videos),
                     extra = { VideoPreview(url = explainer) },
                 ),
             )
@@ -83,31 +84,31 @@ fun WelcomeView(onFinish: () -> Unit, onDismiss: () -> Unit) {
         add(
             WalkPage(
                 symbol = Symbols.tv,
-                title = "Make your TV look the way the film was made",
-                text = "Most TVs come out of the box too blue, too bright and too saturated. TV Calibrator walks you through your TV's own picture settings until they match the standard that films and shows are made to.",
+                title = AppText.get(R.string.make_your_tv_look_way),
+                text = AppText.get(R.string.most_tvs_come_out_of_the),
             ),
         )
         add(
             WalkPage(
                 symbol = Symbols.cameraViewfinder,
-                title = "Your phone is the meter",
-                text = "The TV plays test-pattern videos from our YouTube channel. Your phone's camera reads each colour, and the app tells you which setting to change and by how much. Nothing is installed on the TV.",
+                title = AppText.get(R.string.your_phone_is_meter),
+                text = AppText.get(R.string.the_tv_plays_test_pattern_videos),
                 bullets = listOf(
-                    "Start from the most accurate picture mode (often Filmmaker Mode), then fine-tune it",
-                    "One step at a time: white, greys, then colours",
-                    "A before and after score at the end",
+                    AppText.get(R.string.start_from_most_accurate_picture),
+                    AppText.get(R.string.one_step_at_time_white),
+                    AppText.get(R.string.before_after_score_at_end),
                 ),
             ),
         )
         add(
             WalkPage(
-                title = "What you need",
-                text = "No TV handy? Try the demo on the home screen to see how it works.",
+                title = AppText.get(R.string.what_you_need),
+                text = AppText.get(R.string.no_tv_handy_try_demo),
                 bullets = listOf(
-                    "Your TV's remote",
-                    "The YouTube app on the TV",
-                    "Something to stand the phone on, 15–30 cm from the screen",
-                    "A dark room",
+                    AppText.get(R.string.your_tvs_remote),
+                    AppText.get(R.string.the_youtube_app_on_the_tv),
+                    AppText.get(R.string.something_stand_phone_cm_from),
+                    AppText.get(R.string.dark_room),
                 ),
                 art = { PlacementArt(Modifier.fillMaxSize()) },
             ),
@@ -116,13 +117,13 @@ fun WelcomeView(onFinish: () -> Unit, onDismiss: () -> Unit) {
 
     // Back (Swift: swiping the sheet away) only hides the sheet; Get started and the X mark it seen.
     FullScreenSheet(onDismiss = onDismiss) {
-        ScreenScaffold(title = "Welcome", leading = NavLeading.CLOSE, onLeading = onFinish) {
+        ScreenScaffold(title = AppText.get(R.string.welcome), leading = NavLeading.CLOSE, onLeading = onFinish) {
             PinnedActionHost(Modifier.fillMaxSize()) {
                 ScreenColumn {
                     Walkthrough(
                         pages = pages,
-                        finishTitle = "Get started",
-                        section = "How it works",
+                        finishTitle = AppText.get(R.string.get_started),
+                        section = AppText.get(R.string.how_works),
                         onFinish = onFinish,
                     )
                 }
@@ -149,14 +150,14 @@ fun VideoPreview(url: String, modifier: Modifier = Modifier, compact: Boolean = 
         .fillMaxWidth()
         .clickable { openUrl(context, url) }
         .clearAndSetSemantics {
-            contentDescription = "Watch how TV calibration works, on YouTube"
+            contentDescription = AppText.get(R.string.watch_how_tv_calibration_works_on)
             role = Role.Button
         }
     if (compact) {
         Row(link, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             VideoFrame(play = 30.dp, compact = true, modifier = Modifier.width(112.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("New to this? Watch how it works", style = Fonts.bodyStrong, color = Color.White)
+                Text(AppText.get(R.string.new_to_this_watch_how_it), style = Fonts.bodyStrong, color = Color.White)
                 VideoSource()
             }
         }
@@ -164,7 +165,7 @@ fun VideoPreview(url: String, modifier: Modifier = Modifier, compact: Boolean = 
         Column(link, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             VideoFrame(play = 60.dp, compact = false, modifier = Modifier.fillMaxWidth())
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Watch how TV calibration works", style = Fonts.bodyStrong, color = Color.White)
+                Text(AppText.get(R.string.watch_how_tv_calibration_works), style = Fonts.bodyStrong, color = Color.White)
                 VideoSource()
             }
         }
@@ -174,7 +175,7 @@ fun VideoPreview(url: String, modifier: Modifier = Modifier, compact: Boolean = 
 @Composable
 private fun VideoSource() {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Slidebean · opens YouTube", style = Fonts.small, color = Theme.tealBright)
+        Text(AppText.get(R.string.slidebean_opens_youtube), style = Fonts.small, color = Theme.tealBright)
         Icon(Symbols.arrowUpRight, contentDescription = null, tint = Theme.tealBright, modifier = Modifier.size(12.dp))
     }
 }
@@ -245,7 +246,7 @@ private fun VideoFrame(play: Dp, compact: Boolean, modifier: Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Symbols.playRectangleFill, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                    Text("YouTube", style = Fonts.captionStrong, color = Color.White)
+                    Text(AppText.get(R.string.youtube), style = Fonts.captionStrong, color = Color.White)
                 }
             }
         }

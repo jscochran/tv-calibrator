@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.LocalApp
 import tvcal.android.R
 import tvcal.android.app.PrefKeys
@@ -148,7 +149,7 @@ fun GuidedView(guided: GuidedController, modifier: Modifier = Modifier) {
         if (m != null) {
             TipRow(TipTone.LIMIT, m)
             if (!guided.tv.isDemo && guided.app.cameraBlocker != null) {
-                SecondaryButton("Set up the camera", onClick = { showingCamera = true })
+                SecondaryButton(AppText.get(R.string.set_up_camera), onClick = { showingCamera = true })
             }
         }
         key("${guided.mode.rawValue}-${step.rawValue}-$restarts") {
@@ -205,7 +206,7 @@ fun CameraSetupSheet(onDismiss: () -> Unit) {
 @Composable
 fun GuidedScreen(guided: GuidedController, onBack: () -> Unit) {
     val title = if (guided.progress.step == GuideStep.CHECK && guided.checkReport != null && !guided.runner.running) {
-        "Check and fine-tune"
+        AppText.get(R.string.check_fine_tune)
     } else {
         guided.progress.step.label
     }
@@ -223,7 +224,7 @@ fun GuidedScreen(guided: GuidedController, onBack: () -> Unit) {
                 .background(Theme.background.copy(alpha = 0.96f))
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
         ) {
-            SecondaryButton("Cancel", onClick = { guided.runner.cancel() })
+            SecondaryButton(AppText.get(R.string.action_cancel), onClick = { guided.runner.cancel() })
         }
     }
     ScreenScaffold(title = title, leading = NavLeading.BACK, onLeading = onBack) {
@@ -260,7 +261,7 @@ private fun GuidedContextHeader(guided: GuidedController, compact: Boolean) {
                             .clip(CircleShape)
                             .background(Theme.card)
                             .border(1.dp, Theme.hairline, CircleShape)
-                            .clickable(role = Role.Button, onClickLabel = "Shows all the steps, to go back or ahead") {
+                            .clickable(role = Role.Button, onClickLabel = AppText.get(R.string.shows_all_the_steps_to_go)) {
                                 navigating = true
                             }
                             .padding(horizontal = 10.dp),
@@ -318,7 +319,7 @@ object StepBar {
     fun position(of: GuideStep): String {
         val idx = GuideStep.stepper.indexOf(shown(of))
         val i = (if (idx < 0) 0 else idx) + 1
-        return "Step $i of ${GuideStep.stepper.size}"
+        return AppText.get(R.string.step, i, GuideStep.stepper.size)
     }
 }
 
@@ -340,7 +341,7 @@ fun StepBar(guided: GuidedController, modifier: Modifier = Modifier, onTap: (() 
                 role = Role.Button,
                 onClick = onTap,
             )
-            .clearAndSetSemantics { contentDescription = "Jump to a step" }
+            .clearAndSetSemantics { contentDescription = AppText.get(R.string.jump_step) }
     } else {
         modifier
     }
@@ -361,8 +362,12 @@ fun StepBar(guided: GuidedController, modifier: Modifier = Modifier, onTap: (() 
                     box = box
                         .clickable(role = Role.Button) { guided.go(step) }
                         .semantics {
-                            contentDescription = "${step.label}, step ${i + 1}" +
-                                (if (now) ", current" else if (isDone) ", done" else "")
+                            contentDescription = AppText.get(
+                                if (now) R.string.step_description_current
+                                else if (isDone) R.string.step_description_done
+                                else R.string.step_description,
+                                step.label, i + 1,
+                            )
                         }
                 }
                 Box(box, contentAlignment = Alignment.Center) {
@@ -388,7 +393,7 @@ fun StepBar(guided: GuidedController, modifier: Modifier = Modifier, onTap: (() 
             )
             Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
             Text(
-                StepBar.position(guided.progress.step) + " · tap a step to jump",
+                AppText.get(R.string.step_position_tap_to_jump, StepBar.position(guided.progress.step)),
                 style = Fonts.small.secondary(),
                 modifier = Modifier.alignByBaseline(),
             )
@@ -409,38 +414,38 @@ fun StepBar(guided: GuidedController, modifier: Modifier = Modifier, onTap: (() 
 fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
     val mode = guided.mode
     val brand = guided.tv.brand
-    val brandName = if (brand == Brand.OTHER) "TV" else brand.label
+    // A TV of no known brand gets whole sentences of its own ("Set up the TV"), not "TV" put into the brand's.
+    val generic = brand == Brand.OTHER
     val isDemo = guided.tv.isDemo
 
     val formatText = when (mode) {
-        SignalMode.SDR -> "Start with everyday TV. Each format keeps its own settings on the TV."
-        SignalMode.HDR10 -> "The TV has separate settings for HDR, so it’s calibrated after SDR."
+        SignalMode.SDR -> AppText.get(R.string.start_with_everyday_tv_each)
+        SignalMode.HDR10 -> AppText.get(R.string.tv_has_separate_settings_for)
         SignalMode.HDR10P, SignalMode.DV ->
-            "Advanced: do SDR and HDR10 first. ${mode.label} has its own settings on the TV."
+            AppText.get(R.string.advanced_do_sdr_hdr10_first, mode.label)
     }
 
     val pages = buildList {
         add(
             WalkPage(
-                symbol = Symbols.stack, tint = mode.tint, title = "Calibrating ${mode.label}",
+                symbol = Symbols.stack, tint = mode.tint, title = AppText.get(R.string.calibrating, mode.label),
                 text = formatText, art = { FormatOrderArt(current = mode) },
             ),
         )
         add(
             WalkPage(
                 symbol = if (mode.onYouTube) Symbols.playCircle else Symbols.externalDrive, tint = mode.tint,
-                title = if (mode.onYouTube) "The ${mode.label} videos are on YouTube" else "Download the ${mode.label} patterns",
+                title = if (mode.onYouTube) AppText.get(R.string.videos_are_youtube, mode.label) else AppText.get(R.string.download_patterns, mode.label),
                 text = "",
                 art = { GuidedSourceHero(mode) },
                 extra = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GuidedNoticeCard(
-                            title = if (mode.onYouTube) "Only play videos whose title starts with ‘${mode.packPrefix}’"
-                            else "Only play files whose name starts with ‘${mode.packPrefix}’",
+                            title = if (mode.onYouTube) AppText.get(R.string.only_play_videos_whose_title, mode.packPrefix)
+                            else AppText.get(R.string.only_play_files_whose_name, mode.packPrefix),
                             titleColour = Theme.accent,
-                            text = (if (mode == SignalMode.SDR) "The TV should show no HDR badge. "
-                            else "The TV should show its ${mode.badge} badge. ") +
-                                "You start each video with the TV's remote.",
+                            text = if (mode == SignalMode.SDR) AppText.get(R.string.setup_notice_sdr_badge)
+                            else AppText.get(R.string.setup_notice_hdr_badge, mode.badge),
                         )
                         PatternLinkButton(mode)
                     }
@@ -450,13 +455,15 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
         add(
             WalkPage(
                 symbol = null, tint = Theme.accent,
-                title = if (isDemo) "On a real TV: picture settings" else "Set up the $brandName",
-                text = "On the TV, open Picture and match these.",
+                title = if (isDemo) AppText.get(R.string.real_tv_picture_settings)
+                else if (generic) AppText.get(R.string.set_up_tv) else AppText.get(R.string.set_up, brand.label),
+                text = AppText.get(R.string.tv_open_picture_match_these),
                 extra = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         GuidedSettingsList(brand.setup(mode))
                         Text(
-                            "Menu names may vary a little by $brandName model.",
+                            if (generic) AppText.get(R.string.menu_names_vary_tv)
+                            else AppText.get(R.string.menu_names_may_vary_little, brand.label),
                             style = Fonts.captionBrand.secondary(),
                         )
                     }
@@ -465,12 +472,12 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
         )
         add(
             WalkPage(
-                symbol = Symbols.moon, title = "Dim the room",
+                symbol = Symbols.moon, title = AppText.get(R.string.dim_room),
                 text = "", art = { DarkRoomArt() },
                 extra = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            "Lights off, curtains closed, and the TV on for 20–30 minutes first: screens shift as they warm up.",
+                            AppText.get(R.string.lights_off_curtains_closed_tv),
                             style = Fonts.bodyBrand.secondary().lineSpacing(4f),
                         )
                     }
@@ -479,16 +486,16 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
         )
         add(
             WalkPage(
-                symbol = Symbols.phone, title = "Place the phone",
-                text = "Keep the yellow box inside the grey patch, and don’t move the phone once you start.",
+                symbol = Symbols.phone, title = AppText.get(R.string.place_phone_2),
+                text = AppText.get(R.string.keep_yellow_box_inside_grey),
                 art = { PlacementArt() },
-                lead = "A hand's length (15–30 cm) from the TV, facing its middle, not touching the screen.",
+                lead = AppText.get(R.string.hands_length_cm_from_tv_2),
             ),
         )
         if (!isDemo) {
             add(
                 WalkPage(
-                    symbol = null, title = "Get the camera ready",
+                    symbol = null, title = AppText.get(R.string.get_camera_ready),
                     text = "",
                     extra = {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -501,7 +508,7 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
                                 ),
                             )
                             Text(
-                                "Next, the app measures the TV as it is, for your before and after. About two minutes.",
+                                AppText.get(R.string.next_app_measures_tv_as),
                                 style = Fonts.captionBrand.secondary(),
                             )
                         }
@@ -514,8 +521,8 @@ fun SetupStep(guided: GuidedController, openCamera: () -> Unit) {
     key(mode) {
         Walkthrough(
             pages = pages,
-            finishTitle = "Start: measure the TV as it is",
-            section = "Getting ready",
+            finishTitle = AppText.get(R.string.start_measure_tv_as),
+            section = AppText.get(R.string.getting_ready),
         ) {
             guided.go(GuideStep.BEFORE, markDone = GuideStep.SETUP)
         }
@@ -539,8 +546,8 @@ private fun GuidedSourceHero(mode: SignalMode) {
             modifier = Modifier.size(36.dp),
         )
         BasicText(
-            if (mode.onYouTube) "Play the videos in your TV’s YouTube app, or cast from your phone."
-            else "Copy the ${mode.packFolder} folder to a USB stick and play the files with the TV’s media player.",
+            if (mode.onYouTube) AppText.get(R.string.play_videos_your_tvs_youtube)
+            else AppText.get(R.string.copy_folder_usb_stick_play, mode.packFolder),
             style = Fonts.brand(20f, FontWeight.SemiBold).white(),
             // Swift minimumScaleFactor(0.8).
             autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
@@ -621,7 +628,7 @@ fun PatternLinkButton(mode: SignalMode, modifier: Modifier = Modifier) {
     if (mode.onYouTube) {
         val url = links.playlist(mode) ?: return
         SecondaryButton(
-            "Open the ${mode.label} playlist",
+            AppText.get(R.string.open_playlist, mode.label),
             onClick = { openUrl(context, url) },
             modifier = modifier,
             icon = Symbols.playRectangle,
@@ -629,7 +636,7 @@ fun PatternLinkButton(mode: SignalMode, modifier: Modifier = Modifier) {
     } else {
         val url = links.download(mode) ?: return
         SecondaryButton(
-            "Download the ${mode.label} patterns",
+            AppText.get(R.string.download_patterns, mode.label),
             onClick = { openUrl(context, url) },
             modifier = modifier,
             icon = Symbols.download,
@@ -644,16 +651,16 @@ fun PatternSourceCard(mode: SignalMode, modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             ModeBadge(mode)
             Text(
-                if (mode.onYouTube) "Patterns on YouTube" else "Pattern files to download",
+                if (mode.onYouTube) AppText.get(R.string.patterns_youtube) else AppText.get(R.string.pattern_files_download),
                 style = Fonts.headlineBrand,
                 color = Color.White,
             )
         }
         Text(
             if (mode.onYouTube) {
-                "Play the ${mode.label} patterns from the TV Calibrator playlist on the Slidebean channel, in the TV’s YouTube app or cast from your phone, at the highest quality."
+                AppText.get(R.string.play_the_patterns_from_the_tv, mode.label)
             } else {
-                "Copy the ${mode.packFolder} folder to a USB stick and play the files with the TV’s media player."
+                AppText.get(R.string.copy_folder_usb_stick_play, mode.packFolder)
             },
             style = Fonts.captionBrand.secondary(),
         )
@@ -669,26 +676,26 @@ private fun GuidedQuickReady(title: String, file: String, mode: SignalMode, meas
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = Fonts.stepTitleStyle)
         PlayFileCard(file = file, mode = mode, fromStart = true)
-        OrderStrip(listOf("Tap Measure", "Start the video on the TV"))
+        OrderStrip(listOf(AppText.get(R.string.tap_measure), AppText.get(R.string.start_video_tv)))
         Text(
-            if (mode.onYouTube) "Keep the phone still. Ads are fine: the app waits for the pattern."
-            else "Keep the phone still.",
+            if (mode.onYouTube) AppText.get(R.string.keep_phone_still_ads_are)
+            else AppText.get(R.string.keep_phone_still),
             style = Fonts.captionBrand.secondary(),
         )
     }
-    PinnedAction("Measure (about two minutes)", action = measure)
+    PinnedAction(AppText.get(R.string.measure_about_two_minutes), action = measure)
 }
 
 /** The measurement failed ("Is the SDR video playing?"). Declares PinnedAction("I’ll replay the SDR video") → [replay]. */
 @Composable
 private fun GuidedWrongVideo(file: String, mode: SignalMode, why: String, replay: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Is the ${mode.label} video playing?", style = Fonts.stepTitleStyle)
+        Text(AppText.get(R.string.video_playing, mode.label), style = Fonts.stepTitleStyle)
         Card(spacing = 12.dp) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clearAndSetSemantics { contentDescription = "${mode.label} expected. Nothing was saved." },
+                    .clearAndSetSemantics { contentDescription = AppText.get(R.string.expected_nothing_was_saved, mode.label) },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -709,10 +716,10 @@ private fun GuidedWrongVideo(file: String, mode: SignalMode, why: String, replay
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
                 Spacer(Modifier.weight(1f))
-                Text("Nothing was saved", style = Fonts.small.secondary())
+                Text(AppText.get(R.string.nothing_was_saved), style = Fonts.small.secondary())
             }
             Text(
-                "Replay the ${mode.label} video from the start, then measure again.",
+                AppText.get(R.string.replay_video_from_start_then, mode.label),
                 style = Fonts.bodyStrong,
                 color = Color.White,
             )
@@ -720,7 +727,7 @@ private fun GuidedWrongVideo(file: String, mode: SignalMode, why: String, replay
         }
         PlayFileCard(file = file, mode = mode, fromStart = true)
     }
-    PinnedAction("I’ll replay the ${mode.label} video", action = replay)
+    PinnedAction(AppText.get(R.string.ill_replay_video, mode.label), action = replay)
 }
 
 /** The runner's failure text, if its last sweep failed. */
@@ -798,7 +805,7 @@ fun QuickStep(guided: GuidedController, which: QuickWhich) {
             QuickResults(guided, which, now, before, measureAgain = { remeasure = true })
         } else {
             GuidedQuickReady(
-                title = if (which == QuickWhich.BEFORE) "Measure your starting point" else "One final check",
+                title = if (which == QuickWhich.BEFORE) AppText.get(R.string.measure_your_starting_point) else AppText.get(R.string.one_final_check),
                 file = guided.quickFile,
                 mode = guided.mode,
             ) { measure() }
@@ -824,7 +831,7 @@ private fun QuickResults(
         .map { capitalized(it) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (which == QuickWhich.BEFORE) {
-            Text("Your starting point", style = Fonts.stepTitleStyle)
+            Text(AppText.get(R.string.your_starting_point), style = Fonts.stepTitleStyle)
             if (!tv.isDemo) {
                 val note = GamutCheck.note(report, guided.mode, tv.brand)
                 if (note != null) TipRow(TipTone.LIMIT, note)
@@ -856,15 +863,15 @@ private fun QuickResults(
             if (limits.isNotEmpty()) {
                 TipRow(
                     TipTone.LIMIT,
-                    "${limits.joinToString(", ")}: as close as this TV gets (its controls were at their limit).",
+                    AppText.get(R.string.limits_as_close_as_tv_gets, limits.joinToString(", ")),
                 )
             }
         }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            LinkButton("Measure again", onClick = measureAgain)
+            LinkButton(AppText.get(R.string.measure_again), onClick = measureAgain)
         }
     }
-    PinnedAction(if (which == QuickWhich.BEFORE) "Next: fix the white balance" else "Start a new session") {
+    PinnedAction(if (which == QuickWhich.BEFORE) AppText.get(R.string.next_fix_white_balance) else AppText.get(R.string.start_new_session)) {
         if (which == QuickWhich.BEFORE) {
             guided.go(GuideStep.BRIGHT, markDone = GuideStep.BEFORE)
         } else {
@@ -921,16 +928,16 @@ fun NewsletterCard(modifier: Modifier = Modifier) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Symbols.envelopeFill, contentDescription = null, tint = Theme.accent, modifier = Modifier.size(15.dp))
-                Text("UNTANGLED BY SLIDEBEAN", style = Fonts.badge.tracking(0.8f), color = Theme.accent)
+                Text(AppText.get(R.string.untangled_by_slidebean), style = Fonts.badge.tracking(0.8f), color = Theme.accent)
             }
             Text(
-                "Access our tools before anyone else",
+                AppText.get(R.string.access_our_tools_before_anyone_else),
                 style = Fonts.section,
                 color = Color.White,
                 modifier = Modifier.widthIn(max = 230.dp),
             )
             PrimaryButton(
-                "Subscribe to Untangled",
+                AppText.get(R.string.subscribe_to_untangled),
                 onClick = {
                     openUrl(context, url)
                     opened = true
@@ -949,25 +956,31 @@ object CheckStep {
 
     /** The headline from the average grey dE: <1 "On target", <2 "A very good result", <3 "A good result". */
     fun verdict(average: Double): String {
-        if (!average.isFinite()) return "Here are your greys"
-        if (average < 1) return "On target"
-        if (average < 2) return "A very good result"
-        if (average < 3) return "A good result"
-        return "Some greys need another pass"
+        if (!average.isFinite()) return AppText.get(R.string.here_are_your_greys)
+        if (average < 1) return AppText.get(R.string.target)
+        if (average < 2) return AppText.get(R.string.very_good_result)
+        if (average < 3) return AppText.get(R.string.good_result)
+        return AppText.get(R.string.some_greys_need_another_pass)
     }
+
+    private val MOSTLY_ON_TARGET = intArrayOf(
+        R.string.grey_tip_a_1, R.string.grey_tip_a_2, R.string.grey_tip_a_3, R.string.grey_tip_a_4,
+        R.string.grey_tip_a_5, R.string.grey_tip_a_6, R.string.grey_tip_a_7,
+    )
+    private val NEEDS_REDO = intArrayOf(
+        R.string.grey_tip_b_1, R.string.grey_tip_b_2, R.string.grey_tip_b_3, R.string.grey_tip_b_4,
+        R.string.grey_tip_b_5, R.string.grey_tip_b_6, R.string.grey_tip_b_7,
+    )
 
     /** "Every grey is on target." / "Most greys are on target. The dark end could be a little closer." ... */
     fun tip(off: List<GreyResult>, count: Int): String {
-        if (off.isEmpty()) return "Every grey is on target."
-        val ends = mutableListOf<String>()
-        if (off.any { it.level <= 0.4 }) ends.add("dark end")
-        if (off.any { it.level > 0.4 && it.level < 0.55 }) ends.add("middle greys")
-        if (off.any { it.level >= 0.55 }) ends.add("bright end")
-        val which = ends.joinToString(" and the ")
-        if (off.size * 2 <= count) {
-            return "Most greys are on target. The $which could be a little closer."
-        }
-        return "The $which could be closer: redo it below, or fine-tune."
+        if (off.isEmpty()) return AppText.get(R.string.every_grey_target)
+        // The three places that are off make seven sentences each way; the number is dark = 1, middle = 2, bright = 4.
+        var which = 0
+        if (off.any { it.level <= 0.4 }) which += 1
+        if (off.any { it.level > 0.4 && it.level < 0.55 }) which += 2
+        if (off.any { it.level >= 0.55 }) which += 4
+        return AppText.get(if (off.size * 2 <= count) MOSTLY_ON_TARGET[which.coerceAtLeast(1) - 1] else NEEDS_REDO[which.coerceAtLeast(1) - 1])
     }
 }
 
@@ -984,9 +997,9 @@ fun CheckStep(guided: GuidedController) {
     // Fine-tuning needs a TV with 10- or 20-point white balance.
     val canFineTune = !(tv.multipointKnown && tv.multipoint == Multipoint.NONE)
     val fineTuneTitle = if (tv.multipoint != Multipoint.NONE && !guided.finderReady && !guided.finderSkipped) {
-        "Find my TV’s points"
+        AppText.get(R.string.find_my_tvs_points)
     } else {
-        "Fine-tune a grey (optional)"
+        AppText.get(R.string.fine_tune_grey_optional)
     }
     val measure: () -> Unit = { guided.startQuick(QuickWhich.CHECK) }
 
@@ -1006,7 +1019,7 @@ fun CheckStep(guided: GuidedController) {
         } else if (rep != null) {
             CheckSummary(guided, rep, canFineTune, fineTuneTitle, measure)
         } else {
-            GuidedQuickReady(title = "Check the greys", file = guided.quickFile, mode = guided.mode, measure = measure)
+            GuidedQuickReady(title = AppText.get(R.string.check_greys), file = guided.quickFile, mode = guided.mode, measure = measure)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (canFineTune) {
                     LinkButton(fineTuneTitle, onClick = { guided.go(GuideStep.FINE) }, style = Fonts.captionBrand)
@@ -1014,7 +1027,7 @@ fun CheckStep(guided: GuidedController) {
                 Spacer(Modifier.width(8.dp))
                 Spacer(Modifier.weight(1f))
                 LinkButton(
-                    "Next: colours",
+                    AppText.get(R.string.next_colours),
                     onClick = { guided.go(GuideStep.COLOURS, markDone = GuideStep.CHECK) },
                     style = Fonts.captionBrand,
                 )
@@ -1046,7 +1059,7 @@ private fun CheckSummary(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                "dE ${fmt(average, 1)}",
+                AppText.get(R.string.db_value, fmt(average, 1)),
                 style = Fonts.captionStrong.monospacedDigit(),
                 color = ScoreTile.tint(average),
                 modifier = Modifier.alignByBaseline(),
@@ -1058,9 +1071,9 @@ private fun CheckSummary(
         TipRow(if (off.isEmpty()) TipTone.OK else TipTone.ACTION, CheckStep.tip(off, greys.size))
         Card(spacing = 0.dp) {
             GridTable(columns = 5, hSpacing = 6.dp) {
-                GridHeading("Grey")
-                GridHeading("Red")
-                GridHeading("Blue")
+                GridHeading(AppText.get(R.string.grey))
+                GridHeading(AppText.get(R.string.colour_red))
+                GridHeading(AppText.get(R.string.colour_blue))
                 GridHeading("dE")
                 GridHeading("")
                 greys.forEach { g ->
@@ -1077,7 +1090,7 @@ private fun CheckSummary(
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            LinkButton("Measure again", onClick = measure, style = Fonts.captionBrand)
+            LinkButton(AppText.get(R.string.measure_again), onClick = measure, style = Fonts.captionBrand)
             Spacer(Modifier.width(8.dp))
             Spacer(Modifier.weight(1f))
             if (canFineTune) {
@@ -1086,7 +1099,7 @@ private fun CheckSummary(
         }
         ScoreInfo(margin = if (guided.tv.isDemo) null else guided.tv.panel)
     }
-    PinnedAction("Continue to colours") { guided.go(GuideStep.COLOURS, markDone = GuideStep.CHECK) }
+    PinnedAction(AppText.get(R.string.continue_colours)) { guided.go(GuideStep.COLOURS, markDone = GuideStep.CHECK) }
 }
 
 @Composable
@@ -1102,15 +1115,15 @@ private fun GreyAction(guided: GuidedController, g: GreyResult) {
             "✓",
             style = Fonts.tiny,
             color = Theme.tealBright,
-            modifier = Modifier.clearAndSetSemantics { contentDescription = "On target" },
+            modifier = Modifier.clearAndSetSemantics { contentDescription = AppText.get(R.string.target) },
         )
     } else {
         val target = if (g.level >= 0.55) GuideStep.BRIGHT else if (g.level <= 0.4) GuideStep.DARK else GuideStep.FINE
         LinkButton(
             when (target) {
-                GuideStep.BRIGHT -> "Redo bright end"
-                GuideStep.DARK -> "Redo dark end"
-                else -> "Fine-tune"
+                GuideStep.BRIGHT -> AppText.get(R.string.redo_bright_end)
+                GuideStep.DARK -> AppText.get(R.string.redo_dark_end)
+                else -> AppText.get(R.string.fine_tune)
             },
             onClick = { guided.go(target) },
             style = Fonts.tiny,
@@ -1154,4 +1167,4 @@ private fun GridTable(columns: Int, hSpacing: Dp, modifier: Modifier = Modifier,
 /** "50% GREY" -> "50%", "PQ 50% GREY (92 nits)" -> "50% (92 nits)", "100% WHITE" -> "100%", "100 nit WHITE" -> "100 nits". */
 fun shortName(name: String): String =
     name.replace("PQ ", "").replace(" GREY", "")
-        .replace("100% WHITE", "100%").replace("100 nit WHITE", "100 nits")
+        .replace("100% WHITE", "100%").replace("100 nit WHITE", AppText.get(R.string.str_100_nits))

@@ -75,6 +75,9 @@ enum class Brand(val rawValue: String) {
             OTHER -> AppText.get(R.string.tvmenu_white_balance_menu_often_under)
         }
 
+    /** Where the multipoint list is: the white-balance menu without LG's hint to pick 2 Point. */
+    val whiteBalanceMenu: String get() = if (this == LG) AppText.get(R.string.tvmenu_lg_wb) else whiteBalancePath
+
     val colourMenuPath: String
         get() = when (this) {
             LG -> "Picture › Advanced Settings › Colour › Colour Management System"

@@ -39,6 +39,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.Theme
@@ -252,7 +254,7 @@ fun PageDots(count: Int, index: Int, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Page ${index + 1} of $count" },
+            .semantics { contentDescription = AppText.get(R.string.page, index + 1, count) },
         horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -1,12 +1,20 @@
 package tvcal.android.storage
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.kit.CameraProfile
 import tvcal.kit.ColourMenu
 import tvcal.kit.Measurements
@@ -20,7 +28,9 @@ import kotlin.math.floor
 
 /**
  * One TV the user calibrates. File: TVs/<UUID uppercase>/tv.json
- * `{brand, colourMenu, colourMenuKnown, created, id, isDemo, multipoint, multipointKnown, name, panel}`.
+ * `{brand, colourMenu, colourMenuKnown, created, id, isDemo, menuLanguage, multipoint, multipointKnown, name, panel}`
+ * (menuLanguage only once the user has said it; the iPhone app does not read it). A value of menuLanguage this version
+ * does not know is kept as it was read and written back as it was.
  */
 @Serializable
 data class TVRecord(
@@ -37,7 +47,59 @@ data class TVRecord(
     /** A simulated TV for trying the app without a real one. */
     val isDemo: Boolean = false,
     @Serializable(with = InstantSerializer::class) val created: Instant = Instant.now(),
-)
+    /** What the file says about the language of the TV's own menus; null when nothing was said. */
+    @SerialName("menuLanguage") val menuAnswer: MenuAnswer? = null,
+) {
+    /** The language of the TV's own menus as the user said it; null when not said, or said in words this version does not know. */
+    val menuLanguage: MenuLanguage? get() = menuAnswer?.language
+}
+
+/**
+ * A TV's answer as the file has it. [language] is what this version makes of it (null for words it does not know, which
+ * a newer app may have written), and [read] is the value as it was read: it is written back as it was, so saving the TV
+ * again never deletes an answer another version made.
+ */
+@Serializable(with = MenuAnswerSerializer::class)
+class MenuAnswer private constructor(val read: JsonElement) {
+    val language: MenuLanguage? = (read as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { MenuLanguage.from(it) }
+
+    override fun equals(other: Any?) = other is MenuAnswer && other.read == read
+    override fun hashCode() = read.hashCode()
+    override fun toString() = "MenuAnswer($read)"
+
+    companion object {
+        fun of(language: MenuLanguage) = MenuAnswer(JsonPrimitive(language.rawValue))
+
+        /** What the file has under "menuLanguage"; JSON null is no answer. */
+        fun read(e: JsonElement): MenuAnswer? = if (e is JsonNull) null else MenuAnswer(e)
+    }
+}
+
+/** The answer to keep when the person [chosen] one or none: a choice replaces what the file had, no choice keeps it, whatever it is. */
+fun menuAnswerAfter(kept: MenuAnswer?, chosen: MenuLanguage?): MenuAnswer? = chosen?.let { MenuAnswer.of(it) } ?: kept
+
+object MenuAnswerSerializer : KSerializer<MenuAnswer> {
+    override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
+    override fun deserialize(decoder: Decoder): MenuAnswer =
+        MenuAnswer.read((decoder as JsonDecoder).decodeJsonElement()) ?: error("a null answer is no answer")
+    override fun serialize(encoder: Encoder, value: MenuAnswer) = (encoder as JsonEncoder).encodeJsonElement(value.read)
+}
+
+/**
+ * "Is your TV menu in your language or in English?": how the app names what the TV shows (its menus, controls
+ * and picture modes) for this TV. JSON: the raw value.
+ */
+@Serializable
+enum class MenuLanguage(val rawValue: String) {
+    /** In the app's language, with the English in parentheses. */
+    @SerialName("local") LOCAL("local"),
+    /** In English, as the TV shows them. */
+    @SerialName("english") ENGLISH("english");
+
+    companion object {
+        fun from(raw: String): MenuLanguage? = entries.firstOrNull { it.rawValue == raw }
+    }
+}
 
 /** The guided steps, in order. FINE (multipoint fine-tune) is reached from the Check step. JSON: raw value. */
 @Serializable
@@ -54,14 +116,14 @@ enum class GuideStep(val rawValue: String) {
     val id: String get() = rawValue
     val label: String
         get() = when (this) {
-            SETUP -> "Set up"
-            BEFORE -> "Before"
-            BRIGHT -> "Bright end"
-            DARK -> "Dark end"
-            CHECK -> "Check"
-            COLOURS -> "Colours"
-            AFTER -> "After"
-            FINE -> "Fine-tune"
+            SETUP -> AppText.get(R.string.step_setup)
+            BEFORE -> AppText.get(R.string.step_before)
+            BRIGHT -> AppText.get(R.string.step_bright)
+            DARK -> AppText.get(R.string.step_dark)
+            CHECK -> AppText.get(R.string.step_check)
+            COLOURS -> AppText.get(R.string.colours)
+            AFTER -> AppText.get(R.string.step_after)
+            FINE -> AppText.get(R.string.fine_tune)
         }
 
     /** The next step in [stepper], or null after the last (and for FINE). */
@@ -162,7 +224,8 @@ object StoreDecoding {
      * TVRecord: `id` and `name` are required (null if missing/bad); brand, multipoint, colourMenu and panel are
      * fully lenient (Swift `try?`). multipointKnown, colourMenuKnown, isDemo and created are Swift
      * `try c.decodeIfPresent(...) ?? default`: missing or null takes the default, but a value of the wrong
-     * type fails the whole record, exactly like the iPhone app.
+     * type fails the whole record, exactly like the iPhone app. menuLanguage is fully lenient: a missing value is a TV
+     * with no answer, and a value this version does not know is kept as it was read.
      */
     fun tvRecord(e: JsonElement): TVRecord? {
         val o = e as? JsonObject ?: return null
@@ -183,6 +246,7 @@ object StoreDecoding {
             panel = o.present("panel")?.let { string(it) }?.let { PanelType.from(it) } ?: PanelType.UNKNOWN,
             isDemo = isDemo,
             created = created,
+            menuAnswer = o.present("menuLanguage")?.let { MenuAnswer.read(it) },
         )
     }
 

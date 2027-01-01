@@ -59,10 +59,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
+import tvcal.android.TVName
 import tvcal.android.measure.GuidedController
 import tvcal.android.measure.SweepRunner
 import tvcal.android.storage.GamutCheck
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.storage.GuideStep
 import tvcal.android.storage.Multipoint
 import tvcal.android.storage.upper
@@ -94,6 +98,7 @@ import tvcal.kit.Patterns
 import tvcal.kit.PointFinder
 import tvcal.kit.cfmt
 import tvcal.kit.swiftRounded
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -110,15 +115,18 @@ fun AverageLine(reading: LiveReading, restart: () -> Unit, modifier: Modifier = 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (reading.jitter >= 0.004) {
             Text(
-                "This TV's readings wobble about ±${fmt(reading.jitter * 100)}%, so the bars show an average.",
+                AppText.get(R.string.tvs_readings_wobble_about_so, fmt(reading.jitter * 100)),
                 style = Fonts.small.secondary(),
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val latest = fmt(reading.latestY, if (reading.latestY < 10) 2 else 1)
             Text(
-                "Average of ${reading.averaged} reading${if (reading.averaged == 1) "" else "s"}" +
-                    (if (reading.averaged < reading.need) " (needs ${reading.need} to call it steady)" else "") +
-                    " · latest ${fmt(reading.latestY, if (reading.latestY < 10) 2 else 1)} cd/m²",
+                if (reading.averaged < reading.need) {
+                    AppText.plural(R.plurals.average_of_readings_needs_to_call, reading.averaged, reading.averaged, reading.need, latest)
+                } else {
+                    AppText.plural(R.plurals.average_of_readings_latest_cd_m, reading.averaged, reading.averaged, latest)
+                },
                 style = Fonts.small.monospacedDigit().secondary(),
                 modifier = Modifier.weight(1f),
             )
@@ -142,13 +150,13 @@ private fun RestartLink(restart: () -> Unit) {
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = "Use after changing a setting, to see its effect sooner",
+                onClickLabel = AppText.get(R.string.use_after_changing_a_setting_to),
                 onClick = restart,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "Restart",
+            AppText.get(R.string.action_restart),
             style = Fonts.captionStrong,
             color = if (pressed) Theme.tealBright.copy(alpha = 0.6f) else Theme.tealBright,
         )
@@ -182,6 +190,59 @@ fun TipList(tips: List<TipItem>, modifier: Modifier = Modifier) {
 /** Swift `String.capitalized` for the app's ids ("RED" → "Red"). */
 private fun liveCap(s: String): String =
     s.lowercase().split(" ").joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }
+
+/**
+ * A colour's words in the app's language, as the iPhone's ColourWords has them: the name on its
+ * own, the name inside a sentence (with its article where the language writes one), the same starting a sentence,
+ * and the short name under a circle. The TV maker's own word for a colour (its menus and sliders) is [maker].
+ */
+internal object ColourWords {
+    private fun pick(id: String, red: Int, green: Int, blue: Int, cyan: Int, magenta: Int, yellow: Int): Int? =
+        when (id.uppercase(Locale.ROOT)) {
+            "RED" -> red
+            "GREEN" -> green
+            "BLUE" -> blue
+            "CYAN" -> cyan
+            "MAGENTA" -> magenta
+            "YELLOW" -> yellow
+            else -> null
+        }
+
+    fun name(id: String): String = pick(
+        id, R.string.colour_red, R.string.colour_green, R.string.colour_blue,
+        R.string.colour_cyan, R.string.colour_magenta, R.string.colour_yellow,
+    )?.let { AppText.get(it) } ?: liveCap(id)
+
+    fun inText(id: String): String = pick(
+        id, R.string.in_text_red, R.string.in_text_green, R.string.in_text_blue,
+        R.string.in_text_cyan, R.string.in_text_magenta, R.string.in_text_yellow,
+    )?.let { AppText.get(it) } ?: liveCap(id)
+
+    /** [inText] at the start of a sentence: its first letter raised ("O amarelo"). */
+    fun starting(id: String): String = inText(id).replaceFirstChar { it.uppercase() }
+
+    fun chip(id: String): String = pick(
+        id, R.string.chip_red, R.string.chip_green, R.string.chip_blue,
+        R.string.chip_cyan, R.string.chip_magenta, R.string.chip_yellow,
+    )?.let { AppText.get(it) } ?: liveCap(id)
+
+    /** One of the TV's primaries named inside a sentence ("what this TV's green and blue can mix"). */
+    fun primary(j: Int): String = AppText.get(listOf(R.string.mix_red, R.string.mix_green, R.string.mix_blue)[j])
+
+    /**
+     * The TV maker's word for a colour ("Yellow"), for its menus and sliders, in the form [names] asks for: the six
+     * colours are names with two forms (AppText.makerColour), and a colour this app has no word for stays as it is written.
+     */
+    fun maker(id: String, names: MenuLanguage): TVName = AppText.makerColour(names, id) ?: TVName.plain(liveCap(id))
+
+    /** Two or three words as one list of the language ("green and blue"). */
+    fun list(words: List<String>): String = when (words.size) {
+        0 -> ""
+        1 -> words[0]
+        2 -> AppText.get(R.string.join_and, words[0], words[1])
+        else -> AppText.get(R.string.join_and_3, words[0], words[1], words[2])
+    }
+}
 
 private class LiveLast<T>(var value: T)
 
@@ -241,7 +302,7 @@ private fun ChannelBalanceRow(
             .fillMaxWidth()
             .clearAndSetSemantics {
                 contentDescription = label
-                stateDescription = if (ok) "On target" else bigSigned(value?.let { it * 100 }, suffix = " percent")
+                stateDescription = if (ok) AppText.get(R.string.target) else AppText.get(R.string.a11y_percent_value, bigSigned(value?.let { it * 100 }))
             },
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -300,9 +361,9 @@ private fun CentredTrack(value: Double?, colour: Color, fullScale: Double, toler
 @Composable
 private fun BalanceScale() {
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
-        Text("Too little", style = Fonts.tiny.secondary(), modifier = Modifier.weight(1f))
-        Text("On target", style = Fonts.tiny.copy(color = Theme.green))
-        Text("Too much", style = Fonts.tiny.secondary(), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        Text(AppText.get(R.string.too_little), style = Fonts.tiny.secondary(), modifier = Modifier.weight(1f))
+        Text(AppText.get(R.string.target), style = Fonts.tiny.copy(color = Theme.green))
+        Text(AppText.get(R.string.too_much), style = Fonts.tiny.secondary(), textAlign = TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 
@@ -327,7 +388,7 @@ private fun ColourControlRow(
             .fillMaxWidth()
             .clearAndSetSemantics {
                 contentDescription = label
-                stateDescription = if (ok) "On target" else (caption ?: bigSigned(value))
+                stateDescription = if (ok) AppText.get(R.string.target) else (caption ?: bigSigned(value))
             },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -354,8 +415,8 @@ private fun ColourControlRow(
 @Composable
 private fun DemoNote() {
     Card(hero = true) {
-        Text("Demo · simulated readings", style = Fonts.captionStrong.copy(color = Theme.accent))
-        Text("Try the remote buttons below.", style = Fonts.small.secondary())
+        Text(AppText.get(R.string.demo_simulated_readings), style = Fonts.captionStrong.copy(color = Theme.accent))
+        Text(AppText.get(R.string.try_remote_buttons_below), style = Fonts.small.secondary())
     }
 }
 
@@ -365,7 +426,7 @@ private fun WaitingForReading() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CircularProgressIndicator(Modifier.size(20.dp), color = Theme.tealBright, strokeWidth = 2.dp)
         Text(
-            "Start the video on the TV: readings appear as soon as the camera sees it.",
+            AppText.get(R.string.start_video_tv_readings_appear),
             style = Fonts.captionBrand.secondary(),
             modifier = Modifier.weight(1f),
         )
@@ -377,8 +438,7 @@ private fun WaitingForReading() {
 /** Swift `still: (q: [Double], since: Date)`. */
 private data class StillBars(val q: List<Double>, val sinceMillis: Long)
 
-private const val STILL_NOTICE =
-    "The bars haven't moved for a minute. If you've been adjusting, it may be the wrong control: try the one a step above or below, and when you find it, pick it under “The control that moves this grey”."
+private val STILL_NOTICE: String get() = AppText.get(R.string.bars_havent_moved_for_minute)
 
 /**
  * The live white balance for [kind] on grey [pid]: the instruction ("Adjust Red and Blue Gain"), BigWhiteTarget,
@@ -391,24 +451,28 @@ private const val STILL_NOTICE =
 @Composable
 fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
     val brand = guided.tv.brand
+    val names = AppText.menuNames(guided.tv)
     val suggestion: Int? = if (kind == WBKind.FINE) guided.suggestions[pid] else null
     var still by remember { mutableStateOf<StillBars?>(null) }
 
     // "10% grey", "50% grey (92 nits)", "100 nits".
-    val greyName = shortName(Patterns.patch(guided.hdr, pid)?.name ?: pid).replaceFirst("%", "% grey")
+    val shortGrey = shortName(Patterns.patch(guided.hdr, pid)?.name ?: pid)
+    val percentAt = shortGrey.indexOf('%')
+    val greyName = if (percentAt < 0) shortGrey
+    else AppText.get(R.string.fine_grey_name_pct, shortGrey.substring(0, percentAt + 1)) + shortGrey.substring(percentAt + 1)
 
     val instructions = when (kind) {
-        WBKind.GAIN -> "Adjust Red and Blue ${brand.gainName}"
-        WBKind.OFFSET -> "Adjust Red and Blue ${brand.offsetName}"
+        WBKind.GAIN -> AppText.name(names, R.string.adjust_red_blue, brand.gainName(names))
+        WBKind.OFFSET -> AppText.name(names, R.string.adjust_red_blue, brand.offsetName(names))
         WBKind.FINE ->
-            if (suggestion != null) "Adjust Red and Blue on the $suggestion% control"
-            else "Adjust Red and Blue on the control nearest this grey"
+            if (suggestion != null) AppText.name(names, R.string.adjust_red_blue_control, suggestion)
+            else AppText.name(names, R.string.adjust_red_blue_control_nearest)
     }
 
     val whereText = if (kind == WBKind.FINE) {
-        brand.whiteBalancePath.replace(" (set it to 2 Point)", "") + " › 10 or 20 Point"
+        AppText.joinNames(names, R.string.tvmenu_multipoint_path, brand.whiteBalanceMenu(names))
     } else {
-        brand.whiteBalancePath
+        brand.whiteBalancePath(names)
     }
 
     fun nextGrey(after: String): String? {
@@ -437,17 +501,26 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
     }
 
     val nextTitle = when (kind) {
-        WBKind.GAIN -> "Next: dark end"
-        WBKind.OFFSET -> "Next: check"
-        WBKind.FINE -> if (nextGrey(pid) != null) "Next grey" else "Back to the check"
+        WBKind.GAIN -> AppText.get(R.string.next_dark_end)
+        WBKind.OFFSET -> AppText.get(R.string.next_check)
+        WBKind.FINE -> if (nextGrey(pid) != null) AppText.get(R.string.next_grey) else AppText.get(R.string.back_check)
     }
 
     val demoControls: List<DemoControl> = when (kind) {
-        WBKind.GAIN -> listOf(DemoControl("Red ${brand.gainName}", "gain:R"), DemoControl("Blue ${brand.gainName}", "gain:B"))
-        WBKind.OFFSET -> listOf(DemoControl("Red ${brand.offsetName}", "offset:R"), DemoControl("Blue ${brand.offsetName}", "offset:B"))
+        WBKind.GAIN -> listOf(
+            DemoControl(AppText.name(names, R.string.demo_control_red, brand.gainName(names)), "gain:R"),
+            DemoControl(AppText.name(names, R.string.demo_control_blue, brand.gainName(names)), "gain:B"),
+        )
+        WBKind.OFFSET -> listOf(
+            DemoControl(AppText.name(names, R.string.demo_control_red, brand.offsetName(names)), "offset:R"),
+            DemoControl(AppText.name(names, R.string.demo_control_blue, brand.offsetName(names)), "offset:B"),
+        )
         WBKind.FINE -> {
             val p = suggestion ?: swiftRounded(Patterns.patch(guided.hdr, pid)?.percent ?: 50.0).toInt()
-            listOf(DemoControl("Red $p%", "p20:R:$p"), DemoControl("Blue $p%", "p20:B:$p"))
+            listOf(
+                DemoControl(AppText.name(names, R.string.demo_control_red_pct, p), "p20:R:$p"),
+                DemoControl(AppText.name(names, R.string.demo_control_blue_pct, p), "p20:B:$p"),
+            )
         }
     }
 
@@ -469,8 +542,8 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
         if (abs(e) <= 0.012) return TipItem("$name is on target", TipKind.OK)
         val clicks = if (e.isFinite()) tvcal.kit.clamp(swiftRounded(abs(e) / 0.008).toInt(), 1, 10) else 1
         val control = when (kind) {
-            WBKind.GAIN -> "$name ${brand.gainName}"
-            WBKind.OFFSET -> "$name ${brand.offsetName}"
+            WBKind.GAIN -> "$name ${brand.gainName(names)}"
+            WBKind.OFFSET -> "$name ${brand.offsetName(names)}"
             WBKind.FINE -> suggestion?.let { "$name on the $it% control" } ?: "$name on the multipoint control"
         }
         return TipItem(
@@ -483,7 +556,10 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
     @Suppress("unused")
     fun tips(r: LiveReading): List<TipItem> {
         if (r.steady) return listOf(TipItem("Both channels are on target. Keep these TV settings.", TipKind.DONE))
-        val out = mutableListOf(wbTip("Red", r.qR ?: 0.0), wbTip("Blue", r.qB ?: 0.0))
+        val out = mutableListOf(
+            wbTip(AppText.name(names, R.string.tvcode_control_red), r.qR ?: 0.0),
+            wbTip(AppText.name(names, R.string.tvcode_control_blue), r.qB ?: 0.0),
+        )
         val s = still
         if (kind == WBKind.FINE && !r.ok && s != null && System.currentTimeMillis() - s.sinceMillis > 60_000) {
             out += TipItem(STILL_NOTICE, TipKind.LIMIT)
@@ -518,9 +594,9 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
         // The instruction, then the white-point target, big: the dot has to land in the centre ring. Then the
         // video to play (the grey's details when fine-tuning).
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (kind == WBKind.FINE) Eyebrow("Fine-tune $greyName")
+            if (kind == WBKind.FINE) Eyebrow(AppText.get(R.string.fine_tune_2, greyName))
             Text(instructions, style = Fonts.stepTitleStyle)
-            Text("Until both bars sit on the line. Leave Green alone.", style = Fonts.captionBrand.secondary())
+            Text(AppText.name(names, R.string.until_both_bars_sit_line), style = Fonts.captionBrand.secondary())
         }
         if (valid != null) BigWhiteTarget(valid)
         if (guided.tv.isDemo) {
@@ -536,11 +612,11 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
         if (reading != null) {
             val m = reading.mismatch
             if (m != null) {
-                TipRow(TipTone.LIMIT, "$m Is the right file playing, with the camera pointed at the centre?")
+                TipRow(TipTone.LIMIT, AppText.get(R.string.right_file_playing_with_camera, m))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    ChannelBalanceRow(label = "Red", value = reading.qR, colour = Theme.red, chime = chimeKey("R"))
-                    ChannelBalanceRow(label = "Blue", value = reading.qB, colour = Theme.blue, chime = chimeKey("B"))
+                    ChannelBalanceRow(label = AppText.get(R.string.colour_red), value = reading.qR, colour = Theme.red, chime = chimeKey("R"))
+                    ChannelBalanceRow(label = AppText.get(R.string.colour_blue), value = reading.qB, colour = Theme.blue, chime = chimeKey("B"))
                     BalanceScale()
                 }
                 val stuck = stillNotice(reading)
@@ -554,7 +630,7 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
             DemoRemote(guided = guided, controls = demoControls, modifier = Modifier.padding(top = 4.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            LinkButton("Can't get closer", onClick = {
+            LinkButton(AppText.get(R.string.cant_get_closer), onClick = {
                 guided.markLimit(
                     when (kind) {
                         WBKind.GAIN -> "bright"
@@ -565,11 +641,11 @@ fun WhiteBalanceStep(guided: GuidedController, kind: WBKind, pid: String) {
                 next(done = true)
             })
             if (kind == WBKind.FINE && nextGrey(pid) != null) {
-                LinkButton("Back to the check", onClick = { guided.go(GuideStep.CHECK) })
+                LinkButton(AppText.get(R.string.back_check), onClick = { guided.go(GuideStep.CHECK) })
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("TV menu: $whereText", style = Fonts.small.secondary())
+            Text(AppText.get(R.string.tv_menu, whereText), style = Fonts.small.secondary())
             if (valid != null) AverageLine(reading = valid, restart = { guided.live.restartAverage() })
         }
     }
@@ -584,8 +660,8 @@ private fun BigWhiteTarget(reading: LiveReading) {
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clearAndSetSemantics {
-                contentDescription = "White point target"
-                stateDescription = if (reading.steady) "On target" else "dE ${fmt(reading.de, 1)} from D65"
+                contentDescription = AppText.get(R.string.white_point_target)
+                stateDescription = if (reading.steady) AppText.get(R.string.target) else AppText.get(R.string.de_from_d65, fmt(reading.de, 1))
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -593,11 +669,11 @@ private fun BigWhiteTarget(reading: LiveReading) {
         WhiteTarget(uv = reading.uv, d65 = reading.d65uv, ok = reading.ok, modifier = Modifier.size(150.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (reading.steady) "On target"
-                else if (reading.ok) "In the ring. Hold still…" else "Bring the dot into the ring",
+                if (reading.steady) AppText.get(R.string.target)
+                else if (reading.ok) AppText.get(R.string.ring_hold_still) else AppText.get(R.string.bring_dot_into_ring),
                 style = Fonts.bodyStrong.copy(color = if (reading.ok) Theme.green else Color.White),
             )
-            Text("dE ${fmt(reading.de, 1)} from D65", style = Fonts.small.monospacedDigit().secondary())
+            Text(AppText.get(R.string.de_from_d65, fmt(reading.de, 1)), style = Fonts.small.monospacedDigit().secondary())
         }
     }
 }
@@ -615,7 +691,7 @@ private fun ColourChip(
     modifier: Modifier = Modifier,
 ) {
     val c = Theme.swatch(id)
-    val name = liveCap(id)
+    val name = ColourWords.name(id)
     Column(
         modifier
             .clickable(
@@ -625,7 +701,8 @@ private fun ColourChip(
                 onClick = action,
             )
             .clearAndSetSemantics {
-                contentDescription = name + (if (limit) ", as close as this TV gets" else if (done) ", done" else "")
+                contentDescription = if (limit) AppText.get(R.string.a11y_name_limit, name)
+                else if (done) AppText.get(R.string.a11y_name_done, name) else name
                 this.selected = selected
                 role = Role.Button
                 onClick { action(); true }
@@ -648,7 +725,7 @@ private fun ColourChip(
             }
         }
         Text(
-            name,
+            ColourWords.chip(id),
             style = Fonts.micro.copy(color = if (selected) Color.White else Theme.textSecondary),
             maxLines = 1,
             softWrap = false,
@@ -681,6 +758,7 @@ private fun ColoursContent(guided: GuidedController) {
         guided.progress.colour ?: Patterns.colourIDs.firstOrNull { it !in guided.progress.colours } ?: "RED"
 
     val cms = guided.tv.colourMenu
+    val names = AppText.menuNames(guided.tv)
 
     fun show() {
         if (guided.progress.step == GuideStep.COLOURS) guided.showLive(current())
@@ -690,11 +768,12 @@ private fun ColoursContent(guided: GuidedController) {
     fun isLastColour(c: String): Boolean = Patterns.colourIDs.all { it == c || it in guided.progress.colours }
 
     val cur = current()
-    val name = liveCap(cur)
+    // The TV's own word for the colour (its menus and sliders), in the form the TV's answer asks for.
+    val name = ColourWords.maker(cur, names)
 
     LaunchedEffect(Unit) { show() }
 
-    PinnedAction(if (isLastColour(cur)) "Finish colours" else "Next colour") {
+    PinnedAction(if (isLastColour(cur)) AppText.get(R.string.finish_colours) else AppText.get(R.string.next_colour)) {
         // Worked out at tap time: the pinned button can outlive this colour.
         val c = current()
         val r = guided.live.reading
@@ -714,7 +793,7 @@ private fun ColoursContent(guided: GuidedController) {
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (guided.tv.isDemo) DemoNote()
-        Text("Bring $name onto its ring", style = Fonts.stepTitleStyle)
+        Text(AppText.get(R.string.bring_onto_ring, ColourWords.inText(cur)), style = Fonts.stepTitleStyle)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             for (c in Patterns.colourIDs) {
                 val done = c in guided.progress.colours
@@ -732,9 +811,9 @@ private fun ColoursContent(guided: GuidedController) {
             }
         }
         if (guided.latestBefore == null) {
-            TipRow(TipTone.LIMIT, "Run the Before check first, so brightness can be judged against this TV's own white.")
+            TipRow(TipTone.LIMIT, AppText.get(R.string.run_before_check_first_so))
         } else if (!guided.tv.isDemo && beforeReport != null) {
-            val note = GamutCheck.note(beforeReport, guided.mode, guided.tv.brand)
+            val note = GamutCheck.note(beforeReport, guided.mode, guided.tv.brand, names)
             if (note != null) TipRow(TipTone.LIMIT, note)
         }
         if (!guided.tv.isDemo) {
@@ -743,25 +822,24 @@ private fun ColoursContent(guided: GuidedController) {
         }
         ColoursLive(guided, cur, cms)
         if (guided.tv.isDemo && cms != ColourMenu.OFF) {
-            val n = guided.tv.brand.cmsNames
             DemoRemote(
                 guided = guided,
                 controls = if (cms == ColourMenu.RGB_SLIDERS) {
                     listOf(
-                        DemoControl("$name Red", "cms:$cur:R"),
-                        DemoControl("$name Green", "cms:$cur:G"),
-                        DemoControl("$name Blue", "cms:$cur:B"),
+                        DemoControl(AppText.name(names, R.string.demo_cms_red, name.shown), "cms:$cur:R"),
+                        DemoControl(AppText.name(names, R.string.demo_cms_green, name.shown), "cms:$cur:G"),
+                        DemoControl(AppText.name(names, R.string.demo_cms_blue, name.shown), "cms:$cur:B"),
                     )
                 } else {
                     listOf(
-                        DemoControl("$name ${n.hue}", "hsl:$cur:hue"),
-                        DemoControl("$name ${n.saturation}", "hsl:$cur:sat"),
-                        DemoControl("$name ${n.brightness}", "hsl:$cur:lum"),
+                        DemoControl(guided.tv.brand.colourControlName(names, name, 0), "hsl:$cur:hue"),
+                        DemoControl(guided.tv.brand.colourControlName(names, name, 1), "hsl:$cur:sat"),
+                        DemoControl(guided.tv.brand.colourControlName(names, name, 2), "hsl:$cur:lum"),
                     )
                 },
             )
         }
-        LinkButton("Can't get closer", onClick = {
+        LinkButton(AppText.get(R.string.cant_get_closer), onClick = {
             val c = current()
             guided.markLimit(c)
             guided.finishColour(c, done = true)
@@ -770,11 +848,12 @@ private fun ColoursContent(guided: GuidedController) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (cms == ColourMenu.OFF) {
                 Text(
-                    "No colour controls are set for this TV: just check the colours, or choose its colour menu in Screen settings.",
+                    AppText.get(R.string.no_colour_controls_are_set),
                     style = Fonts.small.secondary(),
                 )
             }
-            Text("TV menu: ${guided.tv.brand.colourMenuPath} › $name", style = Fonts.small.secondary())
+            val path = guided.tv.brand.colourMenuPathName(names)
+            Text(AppText.get(R.string.tv_menu, AppText.joinNames(names, " › ", path, name)), style = Fonts.small.secondary())
         }
     }
 
@@ -785,10 +864,10 @@ private fun ColoursContent(guided: GuidedController) {
             containerColor = Theme.surface,
             titleContentColor = Color.White,
             textContentColor = Theme.textSecondary,
-            title = { Text("${liveCap(pending)} isn't on target yet", style = Fonts.headlineBrand) },
+            title = { Text(AppText.get(R.string.isnt_target_yet, ColourWords.starting(pending)), style = Fonts.headlineBrand) },
             text = {
                 Text(
-                    "If the sliders have stopped bringing the dot closer to its ring, the TV has reached its limit for this colour. That's common, and the app will note it in your results.",
+                    AppText.get(R.string.if_sliders_have_stopped_bringing),
                     style = Fonts.bodyBrand,
                 )
             },
@@ -801,11 +880,11 @@ private fun ColoursContent(guided: GuidedController) {
                         show()
                     }
                     unfinished = null
-                }) { Text("Move on: it's as close as this TV gets", style = Fonts.bodyStrong.copy(color = Theme.tealBright)) }
+                }) { Text(AppText.get(R.string.move_as_close_as_tv), style = Fonts.bodyStrong.copy(color = Theme.tealBright)) }
             },
             dismissButton = {
                 TextButton(onClick = { unfinished = null }) {
-                    Text("Keep adjusting", style = Fonts.bodyBrand.copy(color = Theme.tealBright))
+                    Text(AppText.get(R.string.keep_adjusting), style = Fonts.bodyBrand.copy(color = Theme.tealBright))
                 }
             },
         )
@@ -821,7 +900,7 @@ private fun ColoursLive(guided: GuidedController, cur: String, cms: ColourMenu) 
     if (r != null && r.id == cur) {
         val m = r.mismatch
         if (m != null) {
-            TipRow(TipTone.LIMIT, "$m Is the right file playing, with the camera pointed at the centre?")
+            TipRow(TipTone.LIMIT, AppText.get(R.string.right_file_playing_with_camera, m))
         } else {
             val t = r.tuv
             if (t != null) {
@@ -834,16 +913,17 @@ private fun ColoursLive(guided: GuidedController, cur: String, cms: ColourMenu) 
                         dots = listOf(GamutChart.Dot(id = cur, uv = r.uv, target = t, de = r.de)),
                         hdr = guided.hdr,
                         modifier = Modifier.heightIn(max = 220.dp),
+                        names = AppText.menuNames(guided.tv),
                     )
                     Text(
-                        "Ring: target · dot: now · dE ${fmt(r.de, 1)}",
+                        AppText.get(R.string.ring_target_dot_now_de, fmt(r.de, 1)),
                         style = Fonts.small.monospacedDigit().secondary(),
                     )
                 }
             }
             ColourControlRows(guided, r, cur, cms)
             AverageLine(reading = r, restart = { guided.live.restartAverage() })
-            TipList(colourTips(r, cur, cms))
+            TipList(colourTips(r, cur, cms, AppText.menuNames(guided.tv)))
         }
     } else {
         WaitingForReading()
@@ -857,40 +937,43 @@ private fun colourChimeKey(guided: GuidedController, colour: String, control: St
 @Composable
 private fun ColourControlRows(guided: GuidedController, r: LiveReading, cur: String, cms: ColourMenu) {
     val colour = Theme.swatch(cur)
+    val names = AppText.menuNames(guided.tv)
     if (cms == ColourMenu.RGB_SLIDERS) {
         val h = r.rgbHint
         val stuck = r.outOfReach?.channels ?: emptyList()
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            listOf("Red", "Green", "Blue").forEachIndexed { j, label ->
+            // The TV's own sliders, named as the TV's menus are.
+            listOf("R", "G", "B").forEachIndexed { j, channel ->
                 // The hint says how far to move the slider (+ raise); drawn as the error (+ too much).
-                val v: Double? = if (h == null || listOf("R", "G", "B")[j] in stuck) null else -h[j] * 100
+                val v: Double? = if (h == null || channel in stuck) null else -h[j] * 100
                 ColourControlRow(
-                    label = label, value = v, colour = colour, fullScale = 20.0, tolerance = 3.0,
-                    caption = v?.let { if (it > 0) "Too much: lower it" else "Too little: raise it" },
-                    chime = colourChimeKey(guided, cur, label),
+                    label = AppText.name(names, rgbSliders[j]), value = v, colour = colour, fullScale = 20.0, tolerance = 3.0,
+                    caption = v?.let { if (it > 0) AppText.get(R.string.too_much_lower) else AppText.get(R.string.too_little_raise) },
+                    chime = colourChimeKey(guided, cur, channel),
                 )
             }
             BalanceScale()
         }
         if (r.rgbApprox) {
-            Text("Estimated: the Before check didn't get all three primaries.", style = Fonts.small.secondary())
+            Text(AppText.get(R.string.estimated_before_check_didnt_get), style = Fonts.small.secondary())
         }
     } else {
-        val n = guided.tv.brand.cmsNames
+        val n = guided.tv.brand.cmsNames(names)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ColourControlRow(
                 label = n.hue, value = r.hue, colour = colour, fullScale = 10.0, tolerance = 2.0,
-                caption = "Leans toward ${r.toward?.let { liveCap(it) } ?: "a neighbour"}: move ${n.hue} a click and keep going the way that shrinks the bar",
+                caption = r.toward?.let { AppText.get(R.string.leans_toward, ColourWords.inText(it), n.hue) }
+                    ?: AppText.get(R.string.leans_toward_neighbour, n.hue),
                 chime = colourChimeKey(guided, cur, "hue"),
             )
             ColourControlRow(
                 label = n.saturation, value = r.sat, colour = colour, fullScale = 15.0, tolerance = 3.0,
-                caption = if ((r.sat ?: 0.0) > 0) "Too strong: lower ${n.saturation}" else "Too weak: raise ${n.saturation}",
+                caption = if ((r.sat ?: 0.0) > 0) AppText.get(R.string.too_strong_lower, n.saturation) else AppText.get(R.string.too_weak_raise, n.saturation),
                 chime = colourChimeKey(guided, cur, "sat"),
             )
             ColourControlRow(
                 label = n.brightness, value = r.lum, colour = colour, fullScale = 25.0, tolerance = 5.0,
-                caption = if ((r.lum ?: 0.0) > 0) "Too bright: lower ${n.brightness}" else "Too dim: raise ${n.brightness}",
+                caption = if ((r.lum ?: 0.0) > 0) AppText.get(R.string.too_bright_lower, n.brightness) else AppText.get(R.string.too_dim_raise, n.brightness),
                 chime = colourChimeKey(guided, cur, "lum"),
             )
             BalanceScale()
@@ -898,23 +981,26 @@ private fun ColourControlRows(guided: GuidedController, r: LiveReading, cur: Str
     }
 }
 
-private fun colourTips(d: LiveReading, cur: String, cms: ColourMenu): List<TipItem> {
-    val name = liveCap(cur)
-    if (d.steady) return listOf(TipItem("$name is on target. Nice.", TipKind.DONE))
+/** The TV's red, green and blue sliders, for the colour menus that have them. */
+private val rgbSliders = listOf(R.string.tvcode_control_red, R.string.tvcode_control_green, R.string.tvcode_control_blue)
+
+private fun colourTips(d: LiveReading, cur: String, cms: ColourMenu, menuNames: MenuLanguage): List<TipItem> {
+    val name = ColourWords.starting(cur)
+    if (d.steady) return listOf(TipItem(AppText.get(R.string.target_nice, name), TipKind.DONE))
     val t = mutableListOf<TipItem>()
     when (cms) {
-        ColourMenu.OFF -> return listOf(TipItem("Nothing to adjust on this TV; just note the numbers.", TipKind.OK))
+        ColourMenu.OFF -> return listOf(TipItem(AppText.get(R.string.nothing_adjust_tv_just_note), TipKind.OK))
         ColourMenu.HSL -> Unit // each bar says what to do
         ColourMenu.RGB_SLIDERS -> {
             if (d.rgbHint == null) {
                 return listOf(
                     TipItem(
-                        "Run the Before check first: the Red/Green/Blue hints need this TV's white as a reference.",
+                        AppText.name(menuNames, R.string.run_before_check_first_red),
                         TipKind.ACTION,
                     ),
                 )
             }
-            val names = listOf("Red", "Green", "Blue")
+            val names = rgbSliders.map { AppText.name(menuNames, it) } // the TV's own sliders
             val stuck = (d.outOfReach?.channels ?: emptyList()).mapNotNull { ch ->
                 listOf("R", "G", "B").indexOf(ch).takeIf { it >= 0 }
             }
@@ -922,16 +1008,17 @@ private fun colourTips(d: LiveReading, cur: String, cms: ColourMenu): List<TipIt
             // what to do.)
             val o = d.outOfReach
             if (o != null) {
-                val others = listOf(0, 1, 2).filter { it !in stuck }.joinToString(" and ") { names[it].lowercase() }
-                val below = stuck.joinToString(" and ") { names[it] }
+                // The TV's primaries as colours, in the language; the sliders it would need, in the maker's words.
+                val others = ColourWords.list(listOf(0, 1, 2).filter { it !in stuck }.map { ColourWords.primary(it) })
+                val below = ColourWords.list(stuck.map { names[it] })
                 t += TipItem(
-                    "**Out of reach:** to match exactly, $name would need $below below zero. $name sits beyond what this TV's $others can mix, so that slider stops helping once it reaches zero. The best this colour can get is about **dE ${fmt(o.bestDE)}**. When you're there, use **Can't get closer**.",
+                    AppText.get(R.string.out_of_reach_to_match_exactly, ColourWords.inText(cur), below, name, others, fmt(o.bestDE)),
                     TipKind.LIMIT,
                 )
             }
         }
     }
-    if (t.isEmpty() && d.ok) t += TipItem("Close enough - holding steady…", TipKind.OK)
+    if (t.isEmpty() && d.ok) t += TipItem(AppText.get(R.string.close_enough_holding_steady), TipKind.OK)
     return t
 }
 
@@ -961,11 +1048,11 @@ fun FineStep(guided: GuidedController) {
 /** 2-point white balance only: nothing to fine-tune. */
 @Composable
 private fun TwoPointFine(guided: GuidedController) {
-    PinnedAction("Back to the check") { guided.go(GuideStep.CHECK) }
+    PinnedAction(AppText.get(R.string.back_check)) { guided.go(GuideStep.CHECK) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Fine-tune", style = Fonts.stepTitleStyle)
+        Text(AppText.get(R.string.fine_tune), style = Fonts.stepTitleStyle)
         Text(
-            "This TV has only 2-point white balance (Screen settings), so there's nothing to fine-tune beyond the bright and dark ends.",
+            AppText.get(R.string.tv_has_only_point_white),
             style = Fonts.bodyBrand.secondary(),
         )
     }
@@ -985,7 +1072,7 @@ fun FineTuneView(guided: GuidedController) {
             WhiteBalanceStep(guided = guided, kind = WBKind.FINE, pid = cur)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("Greys")
+            Eyebrow(AppText.get(R.string.greys))
             Row(
                 Modifier
                     .horizontalScroll(rememberScrollState())
@@ -996,8 +1083,10 @@ fun FineTuneView(guided: GuidedController) {
                     val selected = pid == cur
                     val shape = CircleShape
                     Text(
-                        shortName(Patterns.patch(guided.hdr, pid)?.name ?: pid) +
-                            (sugg[pid]?.let { " → TV $it%" } ?: "") +
+                        sugg[pid].let { s ->
+                            val short = shortName(Patterns.patch(guided.hdr, pid)?.name ?: pid)
+                            if (s != null) AppText.get(R.string.fine_chip_tv_suggestion, short, s) else short
+                        } +
                             (if (guided.state.finder.overrides[pid] != null) " ✓" else ""),
                         style = Fonts.captionBrand.copy(color = if (selected) Color.White else Theme.textSecondary),
                         maxLines = 1,
@@ -1025,20 +1114,20 @@ fun FineTuneView(guided: GuidedController) {
             if (!guided.finderSkipped) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "The control that moves this grey",
+                        AppText.get(R.string.control_that_moves_grey),
                         style = Fonts.bodyStrong.white(),
                         modifier = Modifier.weight(1f),
                     )
                     ControlPicker(guided, cur, sugg[cur])
                 }
                 Text(
-                    "If you pick one, it's remembered for this TV, and the suggestions for nearby greys adjust to match.",
+                    AppText.get(R.string.if_you_pick_one_remembered),
                     style = Fonts.small.secondary(),
                 )
-                LinkButton("Run the point finder again", onClick = { guided.resetFinder() }, style = Fonts.captionStrong)
+                LinkButton(AppText.get(R.string.run_point_finder_again), onClick = { guided.resetFinder() }, style = Fonts.captionStrong)
             } else {
                 Text(
-                    "If the bars don't move, try the control one step lower or higher.",
+                    AppText.get(R.string.if_bars_dont_move_try),
                     style = Fonts.small.secondary(),
                 )
             }
@@ -1051,10 +1140,10 @@ fun FineTuneView(guided: GuidedController) {
 private fun ControlPicker(guided: GuidedController, cur: String, suggested: Int?) {
     var open by remember { mutableStateOf(false) }
     val selection = guided.state.finder.overrides[cur] ?: 0
-    val measuredLabel = suggested?.let { "TV $it% (measured)" } ?: "Measured"
+    val measuredLabel = suggested?.let { AppText.get(R.string.tv_measured, it) } ?: AppText.get(R.string.measured)
     val g = guided.grid
     val options: List<Int> = listOf(0) + (if (g > 0) (g..100 step g).toList() else emptyList())
-    fun label(v: Int): String = if (v == 0) measuredLabel else "TV $v%"
+    fun label(v: Int): String = if (v == 0) measuredLabel else AppText.get(R.string.tv_percent, v)
     Box {
         Row(
             Modifier
@@ -1063,7 +1152,7 @@ private fun ControlPicker(guided: GuidedController, cur: String, suggested: Int?
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = "The control that moves this grey",
+                    onClickLabel = AppText.get(R.string.control_that_moves_grey),
                 ) { open = true },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1110,11 +1199,11 @@ private fun FinderStatusRow(text: String, state: FinderStatus) {
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             when (state) {
                 FinderStatus.DONE ->
-                    Icon(Symbols.checkmark, contentDescription = "Done", tint = Theme.tealBright, modifier = Modifier.size(18.dp))
+                    Icon(Symbols.checkmark, contentDescription = AppText.get(R.string.action_done), tint = Theme.tealBright, modifier = Modifier.size(18.dp))
                 FinderStatus.ACTIVE ->
                     CircularProgressIndicator(Modifier.size(16.dp), color = Theme.tealBright, strokeWidth = 2.dp)
                 FinderStatus.WAITING ->
-                    Icon(Symbols.clock, contentDescription = "To come", tint = Theme.tealBright, modifier = Modifier.size(18.dp))
+                    Icon(Symbols.clock, contentDescription = AppText.get(R.string.a11y_to_come), tint = Theme.tealBright, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -1138,10 +1227,10 @@ fun PointFinderView(guided: GuidedController) {
 
     // The main action for the state on screen; none while measuring (Cancel is in the page).
     val pinnedTitle: String? = when {
-        showingResult -> "Fine-tune with these points"
+        showingResult -> AppText.get(R.string.fine_tune_with_these_points)
         guided.runner.running -> null
-        haveBase -> "I've made the four changes - measure"
-        else -> "Measure (about 2½ minutes)"
+        haveBase -> AppText.get(R.string.ive_made_four_changes_measure)
+        else -> AppText.get(R.string.measure_about_minutes)
     }
 
     PinnedAction(pinnedTitle) {
@@ -1167,8 +1256,9 @@ fun PointFinderView(guided: GuidedController) {
 
 @Composable
 private fun FinderResult(guided: GuidedController) {
-    Text("Here's what each control moves", style = Fonts.stepTitleStyle)
-    Text("TV control → moves the grey at", style = Fonts.bodyBrand.secondary())
+    val names = AppText.menuNames(guided.tv)
+    Text(AppText.get(R.string.heres_what_each_control_moves), style = Fonts.stepTitleStyle)
+    Text(AppText.get(R.string.tv_control_moves_grey_at), style = Fonts.bodyBrand.secondary())
     Card(spacing = 4.dp) {
         for (m in guided.finderMap) {
             val shift = m.level - m.point.toDouble()
@@ -1177,15 +1267,22 @@ private fun FinderResult(guided: GuidedController) {
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .clearAndSetSemantics {
-                        contentDescription =
-                            "${if (m.channel == "R") "Red" else if (m.channel == "B") "Blue" else "TV"} ${m.point}, " +
-                            "→ ${fmt(m.level, 0)}%, Shift ${signed(shift, 0)}"
+                        val args = arrayOf<Any?>(m.point, fmt(m.level, 0), signed(shift, 0))
+                        contentDescription = when (m.channel) {
+                            "R" -> AppText.name(names, R.string.finder_row_a11y_red, *args)
+                            "B" -> AppText.name(names, R.string.finder_row_a11y_blue, *args)
+                            else -> AppText.get(R.string.finder_row_a11y_tv, *args)
+                        }
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "${if (m.channel == "R") "Red" else if (m.channel == "B") "Blue" else "TV"} ${m.point}",
+                        when (m.channel) {
+                            "R" -> AppText.name(names, R.string.finder_control_red, m.point)
+                            "B" -> AppText.name(names, R.string.finder_control_blue, m.point)
+                            else -> AppText.get(R.string.finder_control_tv, m.point)
+                        },
                         style = Fonts.brand(16f).white(),
                         modifier = Modifier.alignByBaseline(),
                     )
@@ -1193,7 +1290,7 @@ private fun FinderResult(guided: GuidedController) {
                     Column(Modifier.alignByBaseline(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("→ ${fmt(m.level, 0)}%", style = Fonts.brand(17f).copy(color = Theme.tealBright))
                         Text(
-                            "Shift ${signed(shift, 0)}",
+                            AppText.get(R.string.shift, signed(shift, 0)),
                             style = Fonts.tiny.copy(color = if (abs(shift) >= 5) Theme.limit else Theme.green),
                         )
                     }
@@ -1203,33 +1300,33 @@ private fun FinderResult(guided: GuidedController) {
     }
     TipRow(
         TipTone.ACTION,
-        "**Now put them back.** Set those four controls back to where they were (−10 each) before fine-tuning.",
+        AppText.get(R.string.now_put_them_back_set),
     )
 }
 
 @Composable
 private fun FinderFinding(guided: GuidedController, haveBase: Boolean, step: Int) {
     val running = guided.runner.running
-    Text(if (running) "Finding your TV's points" else "Find your TV's controls", style = Fonts.stepTitleStyle)
+    Text(if (running) AppText.get(R.string.finding_your_tvs_points) else AppText.get(R.string.find_your_tvs_controls), style = Fonts.stepTitleStyle)
     Card(hero = true) {
-        Eyebrow("Optional · about 6 minutes")
-        Text("Step $step of 3", style = Fonts.cardTitle.tracking(-0.6f).white())
+        Eyebrow(AppText.get(R.string.optional_about_minutes))
+        Text(AppText.get(R.string.step_2, step), style = Fonts.cardTitle.tracking(-0.6f).white())
         when (step) {
             1 -> Text(
-                boldMarkdown("Measure the greys as they are. Tap Measure, then play **${guided.finderFile}** on the TV."),
+                boldMarkdown(AppText.get(R.string.measure_greys_as_they_are, guided.finderFile)),
                 style = Fonts.bodyBrand.white(),
             )
             2 -> {
-                Text("Nudge four controls in the multipoint menu, exactly as listed:", style = Fonts.bodyBrand.white())
+                Text(AppText.get(R.string.nudge_four_controls_multipoint_men), style = Fonts.bodyBrand.white())
                 // Swift Grid(horizontalSpacing: 18, verticalSpacing: 6): one column per field.
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (n in PointFinder.nudges) Text("TV ${n.point}% control", style = Fonts.bodyBrand.white())
+                        for (n in PointFinder.nudges) Text(AppText.get(R.string.tv_control, n.point), style = Fonts.bodyBrand.white())
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (n in PointFinder.nudges) {
                             Text(
-                                if (n.channel == "R") "Red" else "Blue",
+                                AppText.name(AppText.menuNames(guided.tv), if (n.channel == "R") R.string.tvcode_control_red else R.string.tvcode_control_blue),
                                 style = Fonts.bodyBrand.copy(color = Theme.channel(n.channel)),
                             )
                         }
@@ -1239,12 +1336,12 @@ private fun FinderFinding(guided: GuidedController, haveBase: Boolean, step: Int
                     }
                 }
                 Text(
-                    "Then measure again with the same video. The app compares the two and finds each control.",
+                    AppText.get(R.string.then_measure_again_with_same),
                     style = Fonts.captionBrand.secondary(),
                 )
             }
             else -> Text(
-                "Measure again with the same video. The app compares the two and finds each control.",
+                AppText.get(R.string.measure_again_with_same_video),
                 style = Fonts.bodyBrand.white(),
             )
         }
@@ -1261,30 +1358,30 @@ private fun FinderFinding(guided: GuidedController, haveBase: Boolean, step: Int
         }
     }
     Text(
-        "A TV's “40%” control often moves a different grey. This finds where each one really acts.",
+        AppText.get(R.string.tvs_control_often_moves_different),
         style = Fonts.captionBrand.secondary(),
     )
     val phase = guided.runner.phase
-    if (phase is SweepRunner.Phase.Failed) TipRow(TipTone.LIMIT, phase.text)
+    if (phase is SweepRunner.Phase.Failed) TipRow(TipTone.LIMIT, phase.shown)
     if (running) MeasuringCard(runner = guided.runner, file = guided.finderFile, mode = guided.mode)
     Card(spacing = 0.dp) {
         FinderStatusRow(
-            "Measure the greys as they are",
+            AppText.get(R.string.measure_greys_as_they_are_2),
             if (haveBase) FinderStatus.DONE else if (running) FinderStatus.ACTIVE else FinderStatus.WAITING,
         )
         FinderStatusRow(
-            "Nudge four controls (+${PointFinder.NUDGE} each)",
+            AppText.get(R.string.nudge_four_controls_each, PointFinder.NUDGE),
             if (step == 3) FinderStatus.DONE else if (step == 2) FinderStatus.ACTIVE else FinderStatus.WAITING,
         )
         FinderStatusRow(
-            "Measure again and find each control",
+            AppText.get(R.string.measure_again_find_each_control),
             if (step == 3) FinderStatus.ACTIVE else FinderStatus.WAITING,
         )
     }
     if (running) {
-        SecondaryButton("Cancel", onClick = { guided.runner.cancel() })
+        SecondaryButton(AppText.get(R.string.action_cancel), onClick = { guided.runner.cancel() })
     } else {
-        LinkButton("Skip: fine-tune without it", onClick = { guided.skipFinder() })
+        LinkButton(AppText.get(R.string.skip_fine_tune_without), onClick = { guided.skipFinder() })
     }
 }
 
@@ -1300,8 +1397,8 @@ fun DemoRemote(guided: GuidedController, controls: List<DemoControl>, modifier: 
         for (c in controls) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(c.label, style = Fonts.bodyBrand.white(), modifier = Modifier.weight(1f))
-                DemoKey("−", "${c.label} down") { guided.demoPress(mapOf(c.key to -1)) }
-                DemoKey("+", "${c.label} up") { guided.demoPress(mapOf(c.key to 1)) }
+                DemoKey("−", AppText.get(R.string.remote_down, c.label)) { guided.demoPress(mapOf(c.key to -1)) }
+                DemoKey("+", AppText.get(R.string.remote_up, c.label)) { guided.demoPress(mapOf(c.key to 1)) }
             }
         }
     }

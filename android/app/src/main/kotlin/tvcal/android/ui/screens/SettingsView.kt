@@ -30,7 +30,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.app.AppInfo
 import tvcal.android.app.AppModel
 import tvcal.android.app.Chime
@@ -69,7 +71,7 @@ import tvcal.kit.SignalMode
  */
 @Composable
 fun SettingsView(profiles: ProfileService, onBack: () -> Unit, onOpenLab: () -> Unit) {
-    ScreenScaffold(title = "Settings", onLeading = onBack) {
+    ScreenScaffold(title = AppText.get(R.string.settings), onLeading = onBack) {
         ScreenColumn(spacing = 12.dp) {
             ProfileSection(profiles)
             VideosSection()
@@ -86,9 +88,9 @@ private fun ProfileSection(profiles: ProfileService) {
     val app = LocalApp.current
     val p = profiles.profile
     Card(spacing = 12.dp) {
-        Eyebrow("Camera profile")
+        Eyebrow(AppText.get(R.string.camera_profile_2))
         SettingsRow(
-            "This phone",
+            AppText.get(R.string.this_phone),
             detail = if (p == null) profiles.model else "${profiles.model} · ${profiles.profileLabel}",
             symbol = Symbols.camera,
         )
@@ -99,33 +101,33 @@ private fun ProfileSection(profiles: ProfileService) {
             }
             val tvs = p.stats.tvs.size
             SettingsRow(
-                "TVs matched",
-                detail = "Matched on $tvs TV${if (tvs == 1) "" else "s"}",
+                AppText.get(R.string.tvs_matched),
+                detail = AppText.plural(R.plurals.matched_on_tvs, tvs, tvs),
                 symbol = Symbols.checkmark,
             )
             val unseen = p.stats.unseen
             val deAvg = p.stats.deAvg
             if (unseen != null) {
-                SettingsRow("Accuracy: ${p.accuracyWord}", detail = "dE ${fmt(unseen, 2)} on a new TV", symbol = Symbols.info)
+                SettingsRow(AppText.get(R.string.accuracy, p.accuracyWord), detail = AppText.get(R.string.de_new_tv, fmt(unseen, 2)), symbol = Symbols.info)
             } else if (deAvg != null) {
-                SettingsRow("Accuracy: ${p.accuracyWord}", detail = "dE ${fmt(deAvg, 2)} in training", symbol = Symbols.info)
+                SettingsRow(AppText.get(R.string.accuracy, p.accuracyWord), detail = AppText.get(R.string.de_training, fmt(deAvg, 2)), symbol = Symbols.info)
             }
             val ap = p.camera.aperture
             if (ap != null) {
-                SettingsRow("Aperture", detail = "f/" + fmt(ap, 1), symbol = Symbols.cameraAperture)
+                SettingsRow(AppText.get(R.string.aperture), detail = "f/" + fmt(ap, 1), symbol = Symbols.cameraAperture)
             }
         } else {
             Text(profiles.summary, style = Fonts.captionBrand.secondary())
         }
         Column {
-            LinkButton("Check for a newer profile", onClick = { app.scope.launch { profiles.refresh() } })
+            LinkButton(AppText.get(R.string.check_for_newer_profile), onClick = { app.scope.launch { profiles.refresh() } })
             val checked = profiles.lastChecked
             if (checked != null) {
-                Text("Last checked ${dateTimeShort(checked)}", style = Fonts.small.secondary())
+                Text(AppText.get(R.string.last_checked, dateTimeShort(checked)), style = Fonts.small.secondary())
             }
         }
         Text(
-            "Each phone model's camera is matched to a professional colorimeter, so the readings mean the same thing on every phone. Profiles come built into the app; new models and updates download automatically. A phone without its own profile uses an approximate one made from its camera's own colour data or, if that data isn't usable, the standard profile when there is one.",
+            AppText.get(R.string.settings_profiles_explainer_android),
             style = Fonts.captionBrand.secondary(),
         )
     }
@@ -139,14 +141,14 @@ private fun VideosSection() {
     val context = LocalContext.current
     val links = app.links.links
     Card(spacing = 12.dp) {
-        Eyebrow("Pattern videos")
+        Eyebrow(AppText.get(R.string.pattern_videos))
         for (m in listOf(SignalMode.SDR, SignalMode.HDR10)) {
             val url = links.playlist(m)
             if (url != null) {
                 SettingsRow(
-                    "${m.label} playlist",
+                    AppText.get(R.string.mode_playlist, m.label),
                     Modifier.clickable { openUrl(context, url) },
-                    detail = "YouTube",
+                    detail = AppText.get(R.string.youtube),
                     symbol = Symbols.openExternal,
                 )
             }
@@ -155,9 +157,9 @@ private fun VideosSection() {
             val url = links.download(m)
             if (url != null) {
                 SettingsRow(
-                    "${m.label} patterns",
+                    AppText.get(R.string.mode_patterns, m.label),
                     Modifier.clickable { openUrl(context, url) },
-                    detail = "USB download",
+                    detail = AppText.get(R.string.usb_download),
                     symbol = Symbols.arrowDownCircle,
                 )
             }
@@ -165,18 +167,18 @@ private fun VideosSection() {
         val explainer = links.explainerURL
         if (explainer != null) {
             SettingsRow(
-                "How calibration works",
+                AppText.get(R.string.how_calibration_works),
                 Modifier.clickable { openUrl(context, explainer) },
-                detail = "The Slidebean video",
+                detail = AppText.get(R.string.the_slidebean_video),
                 symbol = Symbols.playRectangle,
             )
         }
         val help = links.helpURL
         if (help != null) {
-            SettingsRow("Help and videos", Modifier.clickable { openUrl(context, help) }, symbol = Symbols.questionCircle)
+            SettingsRow(AppText.get(R.string.help_videos), Modifier.clickable { openUrl(context, help) }, symbol = Symbols.questionCircle)
         }
         Text(
-            "SDR and HDR10 patterns play from YouTube in the TV's own YouTube app. HDR10+ and Dolby Vision patterns are a download, played from a USB stick or a media app.",
+            AppText.get(R.string.sdr_and_hdr10_patterns_play_from),
             style = Fonts.captionBrand.secondary(),
         )
     }
@@ -201,19 +203,19 @@ private fun NotificationsSection() {
     }
 
     Card(spacing = 12.dp) {
-        Eyebrow("Notifications and sounds")
+        Eyebrow(AppText.get(R.string.notifications_and_sounds))
         when (notifications.status) {
             Notifications.Status.AUTHORIZED -> {
                 ToggleRow(
-                    "Re-check reminders",
-                    "Six months after calibrating a screen",
+                    AppText.get(R.string.re_check_reminders),
+                    AppText.get(R.string.six_months_after_calibrating_a_screen),
                     checked = notifications.recheck,
                     onChange = { notifications.recheck = it },
                 )
                 if (Notifications.pushConfigured) {
                     ToggleRow(
-                        "New Slidebean videos",
-                        "When a new video goes up on YouTube",
+                        AppText.get(R.string.new_slidebean_videos),
+                        AppText.get(R.string.when_a_new_video_goes_up),
                         checked = notifications.videos,
                         onChange = { notifications.videos = it },
                     )
@@ -221,11 +223,11 @@ private fun NotificationsSection() {
             }
             Notifications.Status.DENIED -> {
                 SettingsRow(
-                    "Notifications are off",
-                    detail = "Turn them on for TV Calibrator in the phone's Settings",
+                    AppText.get(R.string.notifications_are_off),
+                    detail = AppText.get(R.string.turn_them_on_for_tv_calibrator),
                     symbol = Symbols.bellSlash,
                 )
-                LinkButton("Open Settings", onClick = {
+                LinkButton(AppText.get(R.string.open_settings), onClick = {
                     try {
                         context.startActivity(notifications.settingsIntent())
                     } catch (_: ActivityNotFoundException) {
@@ -235,19 +237,19 @@ private fun NotificationsSection() {
             Notifications.Status.NOT_DETERMINED -> {
                 // Verbatim from Swift, which shows this line whether or not video pushes are configured.
                 SettingsRow(
-                    "Notifications",
-                    detail = "Re-check reminders and new Slidebean videos",
+                    AppText.get(R.string.notifications),
+                    detail = AppText.get(R.string.re_check_reminders_and_new_slidebean),
                     symbol = Symbols.bell,
                 )
-                LinkButton("Turn on notifications", onClick = {
+                LinkButton(AppText.get(R.string.turn_on_notifications), onClick = {
                     val needed = notifications.permissionToRequest()
                     if (needed != null) permission.launch(needed) else notifications.turnOn(true)
                 })
             }
         }
         ToggleRow(
-            "Sounds",
-            "A chime when a setting reaches its target",
+            AppText.get(R.string.sounds),
+            AppText.get(R.string.chime_when_setting_reaches_target),
             checked = sounds,
             onChange = { sounds = it },
         )
@@ -301,23 +303,23 @@ private fun AboutSection(onOpenLab: () -> Unit) {
             } else {
                 Modifier
             },
-            detail = "Version ${AppInfo.version} (${AppInfo.build})",
+            detail = AppText.get(R.string.settings_version_with_build, AppInfo.version, AppInfo.build),
             symbol = Symbols.info,
         )
         val ig = links.instagramURL
         if (ig != null) {
             SettingsRow(
-                "Questions or feedback?",
+                AppText.get(R.string.questions_or_feedback),
                 Modifier.clickable { openUrl(context, ig) },
-                detail = "Send us a message on Instagram",
+                detail = AppText.get(R.string.send_us_a_message_on_instagram),
                 symbol = Symbols.bubble,
             )
         }
         if (AppModel.isLabBuild) {
-            SettingsRow("Lab mode", Modifier.clickable(onClick = onOpenLab), detail = "Train with the computer", symbol = Symbols.flask)
+            SettingsRow(AppText.get(R.string.lab_mode), Modifier.clickable(onClick = onOpenLab), detail = AppText.get(R.string.train_with_computer), symbol = Symbols.flask)
         }
         Text(
-            "Measurements stay on this phone; the app only downloads camera profiles.",
+            AppText.get(R.string.measurements_stay_on_this_phone_the),
             style = Fonts.captionBrand.secondary(),
         )
     }

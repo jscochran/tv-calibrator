@@ -16,10 +16,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tvcal.android.AppText
 import tvcal.android.app.PrefKeys
 import tvcal.android.app.Prefs
 import tvcal.kit.CameraSettings
 import tvcal.kit.cfmt
+import tvcal.kit.msg
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
@@ -139,26 +141,26 @@ interface CameraMeter {
     fun onAppBackground() {}
 
     companion object {
-        const val UNAVAILABLE = "The Android camera meter isn't ready yet - try the demo TV."
-        const val OFF = "The camera is off."
+        val UNAVAILABLE = msg("camera_meter_unavailable")
+        val OFF = msg("camera_off")
         // The Swift texts (iPhone → phone). Design §12.
-        const val PERMISSION =
-            "TV Calibrator needs the camera to measure the TV. Allow it in Settings > Apps > TV Calibrator > Permissions > Camera."
-        const val STARTING = "Starting the camera…"
-        const val COVER = "Cover the lens and measure the darkness once."
-        const val READY_TO_MEASURE = "Ready to measure."
-        const val MEASURING_DARK = "Measuring with the lens covered…"
-        const val NO_PHOTO_RETRY = "Couldn't take a photo. Try again."
-        const val DARK_STRONG =
-            "Still seeing light. Lay the phone screen-up on a table, so the camera on the back is pressed flat against it, and try again."
-        const val DARK_LEAK =
-            "Some light is still getting in. A fingertip isn't enough: lay the phone screen-up on a table, so the camera on the back is pressed flat against it, and try again."
-        const val READY_POINT = "Ready. Point the box at the centre of the TV."
-        const val NOT_READY = "The camera isn't ready."
-        const val NO_PHOTO = "The phone couldn't take a photo."
-        const val TOO_BRIGHT = "Too bright for the camera. Move the phone a little further from the TV."
-        const val NO_EXPOSURE = "Couldn't find a good exposure for this patch."
-        const val SETUP_FAILED = "Couldn't set up the camera."
+        val PERMISSION =
+            msg("tv_calibrator_needs_the_camera_to")
+        val STARTING = msg("starting_camera")
+        val COVER = msg("cover_lens_measure_darkness_once")
+        val READY_TO_MEASURE = msg("ready_measure")
+        val MEASURING_DARK = msg("measuring_with_lens_covered")
+        val NO_PHOTO_RETRY = msg("couldnt_take_photo_try_again")
+        val DARK_STRONG =
+            msg("still_seeing_light_lay_phone")
+        val DARK_LEAK =
+            msg("some_light_still_getting_fingertip")
+        val READY_POINT = msg("ready_point_box_at_centre")
+        val NOT_READY = msg("camera_isnt_ready")
+        val NO_PHOTO = msg("phone_couldnt_take_photo")
+        val TOO_BRIGHT = msg("too_bright_for_camera_move")
+        val NO_EXPOSURE = msg("couldnt_find_good_exposure_for")
+        val SETUP_FAILED = msg("couldnt_set_up_camera")
     }
 }
 
@@ -176,13 +178,18 @@ object CameraMeters {
                 ?: return UnavailableCameraMeter(unsupported(CameraSelection.NO_BACK))
             CameraSelection.capabilityProblem(CameraCatalog.read(manager))
         } catch (e: Exception) {
-            return UnavailableCameraMeter(unsupported("This phone's cameras couldn't be read."))
+            return UnavailableCameraMeter(msg("camera_unsupported_cant_read"))
         }
         return if (problem == null) Camera2Meter(app, prefs) else UnavailableCameraMeter(unsupported(problem))
     }
 
     /** The home card / camera blocker text for a phone the meter can't use (design §12). */
-    fun unsupported(problem: String): String = "$problem You can still try the demo."
+    fun unsupported(problem: String): String = when (problem) {
+        CameraSelection.NO_BACK -> msg("camera_unsupported_no_back")
+        CameraSelection.NO_MANUAL -> msg("camera_unsupported_no_manual")
+        CameraSelection.NO_RAW -> msg("camera_unsupported_no_raw")
+        else -> msg("camera_unsupported", problem)
+    }
 }
 
 /**
@@ -287,6 +294,8 @@ class Camera2Meter(private val context: Context, private val prefs: Prefs) : Cam
             main.post { log(line) }
             return
         }
+        // The log is English in every language (it is shared and sent to the lab tool): messages become his sentences.
+        val line = AppText.english(line)
         logLines = logBook.add(LocalTime.now().format(stamp), line)
         // Also to logcat (adb logcat -s tvcal). android.util.Log is a stub that throws in JVM unit tests.
         try {
@@ -532,6 +541,7 @@ class UnavailableCameraMeter(private val reason: String = CameraMeter.UNAVAILABL
     override val capturedSize: String = ""
 
     override fun log(line: String) {
+        val line = AppText.english(line)
         logLines = (logLines + line).takeLast(200)
         onLog?.invoke("camera: $line")
     }

@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.app.Notifications
 import tvcal.android.ui.components.Card
 import tvcal.android.ui.components.Eyebrow
@@ -48,20 +50,20 @@ fun NotificationsCard(tvID: String, tvName: String, modifier: Modifier = Modifie
 
     if (notifications.status == Notifications.Status.NOT_DETERMINED && !dismissed) {
         Card(modifier, spacing = 12.dp) {
-            Eyebrow("Stay calibrated")
-            Text("Get a reminder to re-check $tvName", style = Fonts.headlineBrand, color = Color.White)
+            Eyebrow(AppText.get(R.string.stay_calibrated))
+            Text(AppText.get(R.string.get_a_reminder_to_re_check, tvName), style = Fonts.headlineBrand, color = Color.White)
             // Swift: "In six months, plus a heads-up when Slidebean posts a new TV video. …" — no video
             // pushes on Android, so only the reminder is promised.
             Text(
                 if (Notifications.pushConfigured) {
-                    "In six months, plus a heads-up when Slidebean posts a new TV video. Turn either off in Settings."
+                    AppText.get(R.string.in_six_months_plus_a_heads)
                 } else {
-                    "In six months. Turn it off in Settings."
+                    AppText.get(R.string.notify_in_six_months)
                 },
                 style = Fonts.bodyBrand.secondary(),
             )
             SecondaryButton(
-                "Turn on notifications",
+                AppText.get(R.string.turn_on_notifications),
                 onClick = {
                     val needed = notifications.permissionToRequest()
                     if (needed != null) {
@@ -73,7 +75,7 @@ fun NotificationsCard(tvID: String, tvName: String, modifier: Modifier = Modifie
                 icon = Symbols.bell,
             )
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LinkButton("Not now", onClick = { dismissed = true })
+                LinkButton(AppText.get(R.string.not_now), onClick = { dismissed = true })
             }
         }
     }

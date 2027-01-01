@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">你的電腦</string>
+    <string name="lab_couldnt_reach_computer">無法連線到電腦。請確認電腦上已開啟 TV Calibrator，且兩台裝置連在同一個 Wi-Fi。</string>
+    <string name="lab_computer_didnt_accept_code">電腦未接受這個配對碼。</string>
+    <string name="lab_bad_address">這個位址看起來不正確。</string>
+    <string name="lab_no_answer_computer">%1$s:%2$s 沒有回應。請檢查電腦防火牆，並確認兩台裝置連在同一個 Wi-Fi。</string>
+    <string name="net_could_not_connect">無法連線到伺服器。</string>
+    <string name="net_hostname_not_found">找不到指定主機名稱的伺服器。</string>
+    <string name="lab_computer_instructions">在電腦上：開啟 TV Calibrator（實驗室工具），打開 Pro tools，並在每台電視上使用「Train phone profiles」（電視越多，面對未見過的電視時描述檔越準確）。接著從 Camera profiles 匯出描述檔，並以 build_catalog.py 發布。</string>
+    <string name="lab_camera_section">相機</string>
+    <string name="lab_camera_ready">相機已就緒</string>
+    <string name="lab_start_camera_first">請先啟動相機並測量暗場。</string>
+    <string name="lab_measure_darkness_button">測量暗場（遮住鏡頭）</string>
+    <string name="lab_computer_section">電腦</string>
+    <string name="lab_paired_with">已配對裝置</string>
+    <string name="lab_connected">已連線</string>
+    <string name="lab_not_reachable">無法連線</string>
+    <string name="lab_status">狀態</string>
+    <string name="lab_readings_sent">已傳送讀數</string>
+    <string name="lab_forget_computer">忘記這台電腦</string>
+    <string name="lab_computers_nearby">附近的電腦</string>
+    <string name="looking_for_tv_calibrator_your">正在你的 Wi-Fi 上尋找 TV Calibrator…</string>
+    <string name="lab_type_address_label">或輸入電腦位址</string>
+    <string name="lab_address_placeholder">例如 10.0.1.67 或 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">配對碼和電腦位址在實驗室工具側邊欄的 Phones 下方。Windows 電腦不會出現在附近列表中：請直接輸入位址。</string>
+    <string name="lab_pair_with">與 %1$s 配對</string>
+    <string name="lab_code_placeholder">4 位數配對碼</string>
+    <string name="lab_pair">配對</string>
+    <string name="lab_pairing">配對中…</string>
+    <string name="lab_couldnt_read_file">無法讀取該檔案。</string>
+    <string name="lab_test_profile">測試描述檔</string>
+    <string name="lab_import_profile">匯入描述檔…</string>
+    <string name="lab_stop_using_imported_profile">停止使用匯入的描述檔</string>
+    <string name="lab_profile_export_hint">發布前從實驗室工具（Camera profiles › Export）匯出的描述檔。</string>
+</resources>

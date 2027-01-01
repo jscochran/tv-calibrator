@@ -17,6 +17,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.camera.ApproximateResult
 import tvcal.android.camera.ApproximateSource
 import tvcal.android.camera.ProvisionalProfile
@@ -28,6 +30,7 @@ import tvcal.kit.ProfileCatalog
 import tvcal.kit.ProfileJson
 import tvcal.kit.ProfileStats
 import tvcal.kit.cfmt
+import tvcal.kit.msg
 import tvcal.kit.swiftRounded
 import java.io.File
 import java.io.IOException
@@ -264,7 +267,7 @@ class ProfileService(
             val minFormat = cat.minAppFormat
             if (minFormat != null && minFormat > Config.catalogFormat) {
                 if (profile == null) {
-                    status = Status.Offline("The profile server needs a newer version of the app. Update TV Calibrator.")
+                    status = Status.Offline(msg("the_profile_server_needs_a_newer"))
                 }
                 return
             }
@@ -303,7 +306,7 @@ class ProfileService(
         } catch (e: Exception) {
             // Offline or a bad download: keep using what the phone has.
             status = if (profile == null) {
-                Status.Offline("Couldn't reach the profile server: ${describe(e)}")
+                Status.Offline(msg("couldnt_reach_profile_server", describe(e)))
             } else {
                 Status.Ready
             }
@@ -319,7 +322,7 @@ class ProfileService(
         val p = ProfileImport.parse(data)
         if (p.model != model) {
             throw ProfileImport.Problem(
-                "That profile is for ${if (p.name.isEmpty()) p.model else p.name}, not this phone ($model)."
+                AppText.get(R.string.that_profile_for_not_phone, if (p.name.isEmpty()) p.model else p.name, model)
             )
         }
         save(CameraProfile.serializer(), p, "imported.json")
@@ -335,18 +338,24 @@ class ProfileService(
 
     /** e.g. "Galaxy S24+ v1 (downloaded)"; "None" without a profile. */
     val profileLabel: String
+        get() = AppText.text(profileLabelMessage)
+
+    /** [profileLabel] as a message (the camera log's header takes it in English). */
+    val profileLabelMessage: String
         get() {
-            val p = profile ?: return "None"
+            val p = profile ?: return msg("option_none")
             // The approximate profile's name already says what it is (and it has no version worth showing).
             if (isApproximate) return if (p.name.isEmpty()) p.model else p.name
             val from = when (source) {
-                Source.BUILT_IN -> "built in"
-                Source.DOWNLOADED -> "downloaded"
-                Source.IMPORTED -> "imported"
-                Source.STANDARD -> "standard profile"
+                Source.BUILT_IN -> msg("built")
+                Source.DOWNLOADED -> msg("profile_source_downloaded")
+                Source.IMPORTED -> msg("profile_source_imported")
+                Source.STANDARD -> msg("standard_profile")
                 Source.APPROXIMATE, null -> ""
             }
-            return "${if (p.name.isEmpty()) p.model else p.name} v${p.version}" + (if (from.isEmpty()) "" else " ($from)")
+            val name = if (p.name.isEmpty()) p.model else p.name
+            return if (from.isEmpty()) msg("profile_label", name, p.version)
+            else msg("profile_label_with_source", name, p.version, from)
         }
 
     /**
@@ -369,78 +378,70 @@ class ProfileService(
     fun marginNote(panel: PanelType): String? {
         val p = profile ?: return null
         if (isApproximate) {
-            return "This phone has no camera profile of its own yet and uses an approximate one made from its " +
-                "camera's own colour data, so its readings are approximate: differences under about " +
-                cfmt(ProvisionalProfile.MARGIN_DE, 0) + " dE may not be real. " + BRIGHTNESS_NOTE
+            return AppText.get(R.string.margin_approximate_with_brightness, cfmt(ProvisionalProfile.MARGIN_DE, 0), cfmt(BRIGHTNESS_MARGIN_PERCENT, 0))
         }
         if (isStandard) {
-            return "This phone has no camera profile of its own yet and uses the standard one, so its readings are " +
-                "approximate: differences under about 3 dE may not be real. " + BRIGHTNESS_NOTE
+            return AppText.get(R.string.margin_standard_with_brightness, cfmt(BRIGHTNESS_MARGIN_PERCENT, 0))
         }
         if (panel == PanelType.UNKNOWN) {
-            return "The app doesn't know what kind of screen this is, so the readings are approximate. " +
-                "Choose its screen type in Screen settings for accurate readings."
+            return AppText.get(R.string.app_doesnt_know_what_kind)
         }
         val de = p.panel(panel.profileKey)?.deAvg
-            ?: return "This phone's camera profile hasn't been matched on a ${panel.label} screen yet, so the readings " +
-                "are approximate: differences under about 3 dE may not be real."
+            ?: return AppText.get(R.string.phones_camera_profile_hasnt_been, panel.label)
         // Typical readings land within about twice the average error; round to half a dE, at least 1.
         val margin = max(1.0, swiftRounded(de * 4) / 2)
-        return "A phone isn't a professional meter. On ${panel.label} screens this one's readings typically land " +
-            "within about " + cfmt(margin, if (margin % 1.0 == 0.0) 0 else 1) +
-            " dE of one, so smaller differences may not be real."
+        return AppText.get(R.string.phone_not_professional_meter, panel.label, cfmt(margin, if (margin % 1.0 == 0.0) 0 else 1))
     }
 
     /** Short text for the settings and camera screens (and AppModel.cameraBlocker when there's no profile). */
     val summary: String
+        get() = AppText.text(summaryMessage)
+
+    /** [summary] as a message (AppModel.cameraBlockerMessage keeps it on screen). */
+    val summaryMessage: String
         get() {
             // Android: no profile yet, but the approximate one is only waiting for the CAMERA permission.
             if (profile == null && approximateNeedsPermission && status !is Status.Offline) {
-                return "This phone ($model) doesn't have its own camera profile yet. Start the camera to use an " +
-                    "approximate one made from its camera's own colour data."
+                return msg("profile_start_camera_approximate", model)
             }
             return statusSummary
         }
 
     private val statusSummary: String
         get() = when (val s = status) {
-            Status.Checking -> "Checking for this phone's camera profile…"
+            Status.Checking -> msg("checking_for_phones_camera_profile")
             Status.Ready -> {
                 val p = profile
                 if (p == null) {
-                    "Ready."
+                    msg("ready_2")
                 } else {
                     val name = if (p.name.isEmpty()) p.model else p.name
                     if (isApproximate) {
-                        "This phone ($model) doesn't have its own camera profile yet, so it uses an approximate one " +
-                            "made from its camera's own colour data. Readings are approximate. When a profile for " +
-                            "this model is ready, it downloads automatically."
+                        msg("profile_using_approximate_detail", model)
                     } else if (isStandard) {
-                        "This phone ($model) doesn't have its own camera profile yet, so it uses the standard one ($name). " +
-                            "Readings are approximate. When a profile for this model is ready, it downloads automatically."
+                        msg("profile_using_standard_detail", model, name)
                     } else {
-                        "$name, profile v${p.version}${if (isImported) " (imported)" else ""} - accuracy: ${p.accuracyWord}"
+                        msg(if (isImported) "profile_summary_imported" else "profile_summary", name, p.version, p.accuracyWord)
                     }
                 }
             }
-            Status.Unsupported ->
-                "This phone ($model) isn't supported yet: its camera hasn't been matched to the calibrator. You can still try the demo."
+            Status.Unsupported -> msg("this_phone_isnt_supported_yet_its", model)
             is Status.Offline -> s.why
-            Status.NotConfigured -> "This build has no camera profiles and no profile server (PROFILE_SERVER)."
+            Status.NotConfigured -> msg("this_build_has_no_camera_profiles")
         }
 
     // Stand-ins for the URLErrors the Swift throws; their messages are what the user sees.
-    private class BadServerResponse : IOException("The server returned a bad response.")
-    private class BadURL : IOException("unsupported URL")
-    private class CannotDecodeContent : IOException("The downloaded profile couldn't be checked.")
+    private class BadServerResponse : IOException(msg("profile_bad_server_response"))
+    private class BadURL : IOException(msg("profile_unsupported_url"))
+    private class CannotDecodeContent : IOException(msg("profile_couldnt_be_checked"))
 
     companion object {
         /** How far brightness (cd/m²) can be off with the standard or approximate profile, ± percent. */
         const val BRIGHTNESS_MARGIN_PERCENT = 50.0
 
         /** Android: appended to the standard and approximate margin notes; also [brightnessNote]. */
-        val BRIGHTNESS_NOTE: String =
-            "Brightness (cd/m², nits) is only an estimate, within about ±" + cfmt(BRIGHTNESS_MARGIN_PERCENT, 0) + "%."
+        val BRIGHTNESS_NOTE: String
+            get() = AppText.get(R.string.brightness_estimate_note, cfmt(BRIGHTNESS_MARGIN_PERCENT, 0))
 
         /** Decodes builtin-profiles.json; BuiltInProfiles() when null or unreadable. */
         fun builtIn(bytes: ByteArray?): BuiltInProfiles {
@@ -454,12 +455,10 @@ class ProfileService(
 
         /** The text after "Couldn't reach the profile server: " (Swift error.localizedDescription). */
         internal fun describe(e: Throwable): String = when (e) {
-            is UnknownHostException, is ConnectException, is NoRouteToHostException ->
-                "The Internet connection appears to be offline."
-            is SocketTimeoutException -> "The request timed out."
-            is SerializationException, is IllegalArgumentException ->
-                "The data couldn't be read because it isn't in the correct format."
-            else -> e.message?.takeIf { it.isNotBlank() } ?: "The network connection was lost."
+            is UnknownHostException, is ConnectException, is NoRouteToHostException -> msg("net_offline")
+            is SocketTimeoutException -> msg("net_request_timed_out")
+            is SerializationException, is IllegalArgumentException -> msg("data_wrong_format")
+            else -> e.message?.takeIf { it.isNotBlank() } ?: msg("net_connection_lost")
         }
 
         /**
@@ -506,16 +505,16 @@ object ProfileImport {
             plainJson.parseToJsonElement(text)
         } catch (e: Exception) {
             // Swift: JSONSerialization throws its own error here.
-            throw Problem("The data couldn't be read because it isn't in the correct format.")
+            throw Problem(AppText.get(R.string.data_wrong_format))
         }
         val obj = element as? JsonObject
         val model = obj?.get("model").stringValue()
         if (obj == null || !obj.containsKey("tvcal_camera_profile") || model == null) {
-            throw Problem("That isn't a TV Calibrator camera profile.")
+            throw Problem(AppText.get(R.string.that_isnt_tv_calibrator_camera))
         }
         val m = obj["M"].matrixValue()
         if (m == null || m.size != 3 || !m.all { it.size == 3 }) {
-            throw Problem("That profile has no trained matrix yet. Train it on at least one TV first.")
+            throw Problem(AppText.get(R.string.that_profile_has_no_trained))
         }
         val cam = obj["camera"] as? JsonObject ?: JsonObject(emptyMap())
         val stats = obj["stats"] as? JsonObject ?: JsonObject(emptyMap())
@@ -534,7 +533,7 @@ object ProfileImport {
             camera = settings,
             stats = ProfileStats(deAvg = stats["de_avg"].numberValue(), unseen = stats["unseen"].numberValue(), tvs = tvs),
         )
-        if (!p.isValid) throw Problem("That profile's matrix isn't usable.")
+        if (!p.isValid) throw Problem(AppText.get(R.string.that_profiles_matrix_isnt_usable))
         return p
     }
 

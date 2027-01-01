@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">seu computador</string>
+    <string name="lab_couldnt_reach_computer">Não foi possível alcançar o computador. Confira se o TV Calibrator está aberto nele e se os dois estão no mesmo Wi-Fi.</string>
+    <string name="lab_computer_didnt_accept_code">O computador não aceitou o código.</string>
+    <string name="lab_bad_address">Esse endereço não parece certo.</string>
+    <string name="lab_no_answer_computer">Sem resposta de %1$s:%2$s. Confira o firewall do computador e se os dois estão no mesmo Wi-Fi.</string>
+    <string name="net_could_not_connect">Não foi possível conectar ao servidor.</string>
+    <string name="net_hostname_not_found">Não foi possível encontrar um servidor com o nome informado.</string>
+    <string name="lab_computer_instructions">No computador: abra o TV Calibrator (a ferramenta de laboratório), ative Pro tools e use “Train phone profiles” em cada TV (quanto mais TVs, melhor o perfil para TVs que ele nunca viu). Depois exporte o perfil em Camera profiles e publique-o com build_catalog.py.</string>
+    <string name="lab_camera_section">Câmera</string>
+    <string name="lab_camera_ready">Câmera pronta</string>
+    <string name="lab_start_camera_first">Ligue a câmera e meça o escuro primeiro.</string>
+    <string name="lab_measure_darkness_button">Medir o escuro (cubra a lente)</string>
+    <string name="lab_computer_section">Computador</string>
+    <string name="lab_paired_with">Pareado com</string>
+    <string name="lab_connected">Conectado</string>
+    <string name="lab_not_reachable">Inacessível</string>
+    <string name="lab_status">Status</string>
+    <string name="lab_readings_sent">Leituras enviadas</string>
+    <string name="lab_forget_computer">Esquecer este computador</string>
+    <string name="lab_computers_nearby">Computadores por perto</string>
+    <string name="looking_for_tv_calibrator_your">Procurando o TV Calibrator no seu Wi-Fi…</string>
+    <string name="lab_type_address_label">Ou digite o endereço do computador</string>
+    <string name="lab_address_placeholder">ex.: 10.0.1.67 ou 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">O código de pareamento e o endereço do computador ficam na barra lateral da ferramenta de laboratório, em Phones. Um computador Windows não aparece por perto: digite o endereço dele.</string>
+    <string name="lab_pair_with">Parear com %1$s</string>
+    <string name="lab_code_placeholder">Código de 4 dígitos</string>
+    <string name="lab_pair">Parear</string>
+    <string name="lab_pairing">Pareando…</string>
+    <string name="lab_couldnt_read_file">Não foi possível ler esse arquivo.</string>
+    <string name="lab_test_profile">Testar um perfil</string>
+    <string name="lab_import_profile">Importar um arquivo de perfil…</string>
+    <string name="lab_stop_using_imported_profile">Parar de usar o perfil importado</string>
+    <string name="lab_profile_export_hint">Um perfil exportado da ferramenta de laboratório (Camera profiles › Export), antes de ser publicado.</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">your computer</string>
+    <string name="lab_couldnt_reach_computer">Couldn\'t reach the computer. Check that TV Calibrator is open on it and both are on the same Wi-Fi.</string>
+    <string name="lab_computer_didnt_accept_code">The computer didn\'t accept the code.</string>
+    <string name="lab_bad_address">That address doesn\'t look right.</string>
+    <string name="lab_no_answer_computer">No answer from %1$s:%2$s. Check the computer\'s firewall and that both are on the same Wi-Fi.</string>
+    <string name="net_could_not_connect">Could not connect to the server.</string>
+    <string name="net_hostname_not_found">A server with the specified hostname could not be found.</string>
+    <string name="lab_computer_instructions">On the computer: open TV Calibrator (the lab tool), turn on Pro tools, and use “Train phone profiles” on each TV (the more TVs, the better the profile for TVs it has never seen). Then export the profile from Camera profiles and publish it with build_catalog.py.</string>
+    <string name="lab_camera_section">Camera</string>
+    <string name="lab_camera_ready">Camera ready</string>
+    <string name="lab_start_camera_first">Start the camera and measure the darkness first.</string>
+    <string name="lab_measure_darkness_button">Measure darkness (cover the lens)</string>
+    <string name="lab_computer_section">Computer</string>
+    <string name="lab_paired_with">Paired with</string>
+    <string name="lab_connected">Connected</string>
+    <string name="lab_not_reachable">Not reachable</string>
+    <string name="lab_status">Status</string>
+    <string name="lab_readings_sent">Readings sent</string>
+    <string name="lab_forget_computer">Forget this computer</string>
+    <string name="lab_computers_nearby">Computers nearby</string>
+    <string name="looking_for_tv_calibrator_your">Looking for TV Calibrator on your Wi-Fi…</string>
+    <string name="lab_type_address_label">Or type the computer\'s address</string>
+    <string name="lab_address_placeholder">e.g. 10.0.1.67 or 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">The pairing code and the computer\'s address are in the lab tool\'s sidebar, under Phones. A Windows computer doesn\'t show up nearby: type its address.</string>
+    <string name="lab_pair_with">Pair with %1$s</string>
+    <string name="lab_code_placeholder">4-digit code</string>
+    <string name="lab_pair">Pair</string>
+    <string name="lab_pairing">Pairing…</string>
+    <string name="lab_couldnt_read_file">Couldn\'t read that file.</string>
+    <string name="lab_test_profile">Test a profile</string>
+    <string name="lab_import_profile">Import a profile file…</string>
+    <string name="lab_stop_using_imported_profile">Stop using the imported profile</string>
+    <string name="lab_profile_export_hint">A profile exported from the lab tool (Camera profiles › Export), before it\'s published.</string>
+</resources>

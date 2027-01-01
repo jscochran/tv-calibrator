@@ -46,8 +46,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tvcal.android.AppText
 import tvcal.android.BuildConfig
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.app.PrefKeys
 import tvcal.android.measure.GuidedController
 import tvcal.android.profiles.DeviceModel
@@ -153,8 +155,8 @@ fun TVHomeView(
             null
         }
     }
-    val mainTitle = if (done == 0) "Start with ${mode.label}"
-    else if (calibrated) "View ${mode.label} results" else "Continue ${mode.label}"
+    val mainTitle = if (done == 0) AppText.get(R.string.start_with, mode.label)
+    else if (calibrated) AppText.get(R.string.view_results, mode.label) else AppText.get(R.string.continue_action, mode.label)
 
     fun choose(m: SignalMode) {
         if (!m.isAdvanced || app.prefs.bool(PrefKeys.advancedOk(tv.id), false)) setMode(m) else askAdvanced = m
@@ -167,11 +169,11 @@ fun TVHomeView(
             // The screen's menu, in the navigation bar: its settings, its history, delete.
             Box {
                 IconButton(onClick = { menu = true }) {
-                    Icon(Symbols.ellipsis, contentDescription = "Screen options", tint = Theme.tealBright)
+                    Icon(Symbols.ellipsis, contentDescription = AppText.get(R.string.screen_options), tint = Theme.tealBright)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Screen settings") },
+                        text = { Text(AppText.get(R.string.screen_settings)) },
                         leadingIcon = { Icon(Symbols.pencil, contentDescription = null) },
                         onClick = {
                             menu = false
@@ -179,7 +181,7 @@ fun TVHomeView(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Export history") },
+                        text = { Text(AppText.get(R.string.export_history)) },
                         leadingIcon = { Icon(Symbols.share, contentDescription = null) },
                         onClick = {
                             menu = false
@@ -196,7 +198,7 @@ fun TVHomeView(
                     )
                     HorizontalDivider(color = Theme.hairline)
                     DropdownMenuItem(
-                        text = { Text("Delete this screen", color = Theme.red) },
+                        text = { Text(AppText.get(R.string.delete_screen), color = Theme.red) },
                         leadingIcon = { Icon(Symbols.trash, contentDescription = null, tint = Theme.red) },
                         onClick = {
                             menu = false
@@ -270,10 +272,10 @@ fun TVHomeView(
     if (deleting) {
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Delete ${tv.name}?", style = Fonts.headlineBrand, color = Color.White) },
+            title = { Text(AppText.get(R.string.delete_3, tv.name), style = Fonts.headlineBrand, color = Color.White) },
             text = {
                 Text(
-                    "Its measurements and calibration progress are removed from this phone.",
+                    AppText.get(R.string.measurements_calibration_progress),
                     style = Fonts.bodyBrand.secondary(),
                 )
             },
@@ -288,11 +290,11 @@ fun TVHomeView(
                         delay(500)
                         app.model.delete(doomed)
                     }
-                }) { Text("Delete the screen and its history", style = Fonts.bodyStrong, color = Theme.red) }
+                }) { Text(AppText.get(R.string.delete_screen_history), style = Fonts.bodyStrong, color = Theme.red) }
             },
             dismissButton = {
                 TextButton(onClick = { deleting = false }) {
-                    Text("Cancel", style = Fonts.bodyBrand, color = Theme.tealBright)
+                    Text(AppText.get(R.string.action_cancel), style = Fonts.bodyBrand, color = Theme.tealBright)
                 }
             },
             containerColor = Theme.surface,
@@ -309,7 +311,7 @@ private fun DemoNote() {
     ) {
         Icon(Symbols.sparkles, contentDescription = null, tint = Theme.tealBright, modifier = Modifier.size(17.dp))
         Text(
-            "Demo: simulated readings. The on-screen buttons stand in for the TV's remote.",
+            AppText.get(R.string.demo_simulated_readings_screen_but),
             style = Fonts.captionBrand.secondary(),
             modifier = Modifier.weight(1f),
         )
@@ -334,7 +336,7 @@ private fun ScreenReportCard(
     ReportPanel {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (finished) "CALIBRATED" else "STARTING POINT",
+                if (finished) AppText.get(R.string.calibrated_badge) else AppText.get(R.string.starting_point),
                 style = Fonts.badge.tracking(0.8f),
                 color = if (finished) Theme.green else Theme.accent,
                 maxLines = 1,
@@ -347,7 +349,7 @@ private fun ScreenReportCard(
         }
         ReportHero(report = report, hdr = hdr, before = before, margin = margin)
         LinkButton(
-            if (finished) "Full results" else "See the starting point",
+            if (finished) AppText.get(R.string.full_results) else AppText.get(R.string.see_starting_point),
             onClick = open,
             style = Fonts.captionStrong,
             trailingIcon = Symbols.chevronRight,
@@ -414,7 +416,7 @@ private fun FormatCard(m: SignalMode, selected: Boolean, done: Int, onClick: () 
         }
         // Swift .lineLimit(1).minimumScaleFactor(0.8).
         ShrinkToFitText(
-            if (done == 0) "Not started" else if (calibrated) "Calibrated" else "$done of $total steps",
+            if (done == 0) AppText.get(R.string.not_started_2) else if (calibrated) AppText.get(R.string.calibrated_2) else AppText.get(R.string.steps, done, total),
             style = Fonts.bodyStrong,
             color = if (calibrated) Theme.green else Color.White,
             minScale = 0.8f,
@@ -443,8 +445,8 @@ private fun AdvancedFormats(mode: SignalMode, choose: (SignalMode) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Advanced", style = Fonts.captionStrong, color = Color.White, maxLines = 1)
-        Text("USB files", style = Fonts.small.secondary(), maxLines = 1)
+        Text(AppText.get(R.string.advanced), style = Fonts.captionStrong, color = Color.White, maxLines = 1)
+        Text(AppText.get(R.string.usb_files), style = Fonts.small.secondary(), maxLines = 1)
         Spacer(Modifier.weight(1f))
         for (m in listOf(SignalMode.HDR10P, SignalMode.DV)) {
             val chip = Modifier
@@ -476,7 +478,7 @@ private fun AdvancedFormats(mode: SignalMode, choose: (SignalMode) -> Unit) {
 @Composable
 fun AdvancedFormatSheet(mode: SignalMode, confirm: () -> Unit, onDismiss: () -> Unit) {
     CalBottomSheet(onDismiss = onDismiss) {
-        NavBar("Advanced formats", leading = NavLeading.CLOSE, onLeading = onDismiss)
+        NavBar(AppText.get(R.string.advanced_formats), leading = NavLeading.CLOSE, onLeading = onDismiss)
         Column(
             Modifier
                 .weight(1f, fill = false)
@@ -485,7 +487,7 @@ fun AdvancedFormatSheet(mode: SignalMode, confirm: () -> Unit, onDismiss: () -> 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ModeBadge(mode)
-            Text("${mode.label} needs a USB drive", style = Fonts.stepTitleStyle)
+            Text(AppText.get(R.string.needs_usb_drive, mode.label), style = Fonts.stepTitleStyle)
             WalkArtPanel(height = 120.dp) {
                 Row(
                     Modifier.align(Alignment.Center).clearAndSetSemantics { },
@@ -500,16 +502,16 @@ fun AdvancedFormatSheet(mode: SignalMode, confirm: () -> Unit, onDismiss: () -> 
                 }
             }
             Text(
-                "YouTube can't play ${mode.label}: download the pattern files, copy them to a USB drive and play them on the TV. Do SDR and HDR10 first; this builds on those settings.",
+                AppText.get(R.string.youtube_cant_play_download_pattern, mode.label),
                 style = Fonts.bodyBrand.secondary().lineSpacing(4f),
             )
         }
         BottomAction {
-            PrimaryButton("Calibrate ${mode.label} anyway", onClick = {
+            PrimaryButton(AppText.get(R.string.calibrate_anyway, mode.label), onClick = {
                 confirm()
                 onDismiss()
             })
-            SecondaryButton("Not now", onClick = onDismiss)
+            SecondaryButton(AppText.get(R.string.not_now), onClick = onDismiss)
         }
     }
 }
@@ -534,7 +536,7 @@ fun StepNavigatorSheet(
     val target = picked ?: currentStep
 
     CalBottomSheet(onDismiss = onDismiss) {
-        NavBar("Jump to a step", leading = NavLeading.CLOSE, onLeading = onDismiss)
+        NavBar(AppText.get(R.string.jump_step), leading = NavLeading.CLOSE, onLeading = onDismiss)
         Column(
             Modifier
                 .weight(1f, fill = false)
@@ -551,7 +553,7 @@ fun StepNavigatorSheet(
                     val done = step in guided.progress.done
                     val isCurrent = step == currentStep
                     val isTarget = step == target
-                    val status = if (isCurrent) "Current" else if (done) "Done" else "Upcoming"
+                    val status = if (isCurrent) AppText.get(R.string.current_2) else if (done) AppText.get(R.string.action_done) else AppText.get(R.string.upcoming)
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -579,7 +581,7 @@ fun StepNavigatorSheet(
             }
         }
         BottomAction {
-            PrimaryButton("Go to ${target.label.lowercase()}", onClick = {
+            PrimaryButton(AppText.get(R.string.go_to_step, target.label.lowercase()), onClick = {
                 guided.go(target)
                 open()
                 onDismiss()

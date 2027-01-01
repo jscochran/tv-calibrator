@@ -22,6 +22,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import tvcal.android.AppText
 import tvcal.android.MainActivity
 import tvcal.android.R
 import java.time.Duration
@@ -72,7 +73,7 @@ class Notifications(context: Context, private val prefs: Prefs) : Reminders {
             if (nm.getNotificationChannel(OLD_CHANNEL_ID) != null) nm.deleteNotificationChannel(OLD_CHANNEL_ID)
             if (nm.getNotificationChannel(CHANNEL_ID) != null) return
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Re-check reminders", NotificationManager.IMPORTANCE_HIGH),
+                NotificationChannel(CHANNEL_ID, AppText.get(R.string.re_check_reminders), NotificationManager.IMPORTANCE_HIGH),
             )
         }
 
@@ -220,10 +221,10 @@ class RecheckWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val tap = PendingIntent.getActivity(
             ctx, tvID.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val body = "TV pictures drift as the panel ages. A quick check takes a few minutes."
+        val body = AppText.get(R.string.tv_pictures_drift_as_the_panel)
         val n = NotificationCompat.Builder(ctx, Notifications.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_recheck)
-            .setContentTitle("Time to re-check $tvName")
+            .setContentTitle(AppText.get(R.string.time_to_re_check, tvName))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

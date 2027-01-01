@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import tvcal.android.AppText
 import tvcal.kit.CameraProfile
 import tvcal.kit.CameraSettings
 import tvcal.kit.MeasureError
@@ -103,7 +104,7 @@ class CameraXYZMeterTest {
                 "The camera is running with different settings than its profile was trained with " +
                     "(ISO: profile 25, now 50; lens: profile Back camera 0, now Back camera 56). " +
                     "This can follow an Android update: check for a newer profile in Settings.",
-                e.s,
+                AppText.text(e.s),
             )
         }
     }

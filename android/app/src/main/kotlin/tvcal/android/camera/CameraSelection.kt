@@ -2,6 +2,7 @@ package tvcal.android.camera
 
 import tvcal.kit.CameraSettings
 import tvcal.kit.cfmt
+import tvcal.kit.msg
 import kotlin.math.abs
 
 // Which camera the meter uses (design §4). Pure Kotlin: CameraCatalog (in CameraEngine.kt) fills the
@@ -49,10 +50,10 @@ sealed interface CameraChoice {
 }
 
 object CameraSelection {
-    const val NO_BACK = "This phone has no back camera."
-    const val NO_RAW = "This phone can't take RAW photos, which the camera meter needs."
-    const val NO_MANUAL =
-        "This phone's camera can't be set by hand (shutter time and ISO), which the camera meter needs."
+    val NO_BACK = msg("phone_has_no_back_camera")
+    val NO_RAW = msg("this_phone_cant_take_raw_photos")
+    val NO_MANUAL =
+        msg("camera_no_manual")
 
     /** A twin must allow at least this much longer exposures than the primary to be preferred. */
     const val TWIN_EXPOSURE_GAIN = 1.2

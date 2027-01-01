@@ -41,6 +41,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import tvcal.kit.CameraSettings
 import tvcal.kit.MeterClock
 import tvcal.kit.cfmt
+import tvcal.kit.msg
+import tvcal.kit.parseMsg
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -461,7 +463,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
             }
             // Re-read with the permission granted (some keys read as null without it).
             val candidate = CameraCatalog.candidate(chosen.id, chars)
-            val inf = readInfo(candidate, chars) ?: return failedText("its RAW settings couldn't be read")
+            val inf = readInfo(candidate, chars) ?: return failedText(msg("camera_err_raw_settings"))
 
             val handler = startThreads()
             device = openDevice(mgr, candidate.id, handler)
@@ -496,7 +498,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
             throw e
         } catch (e: Exception) {
             log("Setup failed: ${e.message ?: e.javaClass.simpleName}")
-            return failedText(e.message ?: "unknown error")
+            return failedText(e.message ?: msg("unknown_error"))
         } finally {
             opening = false
             if (!ok) {
@@ -656,7 +658,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
                         if (!opened) {
                             d.close()
                             if (cont.isActive) {
-                                cont.resumeWithException(OpenFailure(failedText("disconnected: another app may be using it")))
+                                cont.resumeWithException(OpenFailure(failedText(msg("camera_err_disconnected"))))
                             }
                         } else {
                             deviceTrouble(d, null)
@@ -682,7 +684,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
                 }
             }
         }
-        return device ?: throw OpenFailure(failedText("the camera didn't answer in time"))
+        return device ?: throw OpenFailure(failedText(msg("camera_err_timeout")))
     }
 
     /** (Re)creates the session with the RAW reader and, when one is attached and sized, the preview. Holds [opLock]. */
@@ -716,7 +718,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
                     if (cont.isActive) cont.resumeWithException(e)
                 }
             }
-        } ?: throw OpenFailure(failedText("the camera didn't answer in time"))
+        } ?: throw OpenFailure(failedText(msg("camera_err_timeout")))
         o.session = session
         o.sessionPreview = preview
         o.repeatingNs = 0
@@ -1171,7 +1173,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
                 if (o.sessionPreview != null) startRepeating(o, o.lastExposureNs.takeIf { it > 0 } ?: exposureNs(o.info, 1.0 / 250))
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                val why = (e as? CameraAccessException)?.let { accessReason(it) } ?: (e.message ?: "unknown error")
+                val why = (e as? CameraAccessException)?.let { accessReason(it) } ?: (e.message ?: msg("unknown_error"))
                 onTrouble?.invoke("The camera stopped (couldn't change the camera view: $why). Starting it again.")
                 onCamera { teardown(o) }
                 scheduleRetry(why)
@@ -1196,7 +1198,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
             onGaveUp?.invoke(DISABLED)
             return
         }
-        val reason = if (code == null) "disconnected: another app may be using it" else errorReason(code)
+        val reason = if (code == null) msg("camera_err_disconnected") else errorReason(code)
         onTrouble?.invoke("The camera stopped ($reason). Starting it again.")
         scheduleRetry(reason)
     }
@@ -1245,7 +1247,7 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
                         return@launch
                     }
                     last = err
-                    if (err == CameraMeter.PERMISSION || err == DISABLED || !err.startsWith("Couldn't")) break
+                    if (err == CameraMeter.PERMISSION || err == DISABLED || !isCouldnt(err)) break
                 }
                 if (wanted) {
                     wanted = false
@@ -1381,39 +1383,44 @@ class CameraEngine(private val context: Context, private val log: (String) -> Un
         /** After the camera is freed, wait this long before opening it (the other app is still letting go). */
         const val FREED_SETTLE_MS = 500L
         const val ERROR_CAMERA_DISABLED = 3
-        const val DISABLED = "The camera is disabled on this phone (device policy)."
+        val DISABLED = msg("camera_disabled_policy")
 
-        fun failedText(why: String): String = "Couldn't set up the camera: $why"
+        fun failedText(why: String): String = msg("couldnt_set_up_camera_2", why)
+
+        /** A "Couldn't set up the camera" text: the two messages of it, or a system text that begins so. */
+        fun isCouldnt(err: String): Boolean =
+            parseMsg(err)?.key.let { it == "couldnt_set_up_camera_2" || it == "couldnt_set_up_camera" } ||
+                err.startsWith("Couldn't")
 
         /** Failures that mean another app holds the camera: after the timed retries, wait for it to be free. */
         val BUSY = setOf(
-            failedText("the camera is in use by another app"),
-            failedText("too many cameras are open"),
-            failedText("disconnected: another app may be using it"),
+            failedText(msg("camera_err_in_use")),
+            failedText(msg("camera_err_too_many_open")),
+            failedText(msg("camera_err_disconnected")),
         )
 
         /** CameraDevice.StateCallback error codes (§11). */
         fun errorReason(code: Int): String = when (code) {
-            1 -> "the camera is in use by another app"
-            2 -> "too many cameras are open"
-            3 -> "the camera is disabled on this phone"
-            4 -> "camera device error"
-            5 -> "camera service error"
-            else -> "error $code"
+            1 -> msg("camera_err_in_use")
+            2 -> msg("camera_err_too_many_open")
+            3 -> msg("camera_err_disabled")
+            4 -> msg("camera_err_device")
+            5 -> msg("camera_err_service")
+            else -> msg("camera_err_code", code)
         }
 
         fun accessReason(e: CameraAccessException): String = when (e.reason) {
-            CameraAccessException.CAMERA_DISABLED -> "the camera is disabled on this phone"
-            CameraAccessException.CAMERA_DISCONNECTED -> "disconnected: another app may be using it"
-            CameraAccessException.CAMERA_ERROR -> "camera device error"
-            CameraAccessException.CAMERA_IN_USE -> "the camera is in use by another app"
-            CameraAccessException.MAX_CAMERAS_IN_USE -> "too many cameras are open"
-            else -> e.message ?: "camera error ${e.reason}"
+            CameraAccessException.CAMERA_DISABLED -> msg("camera_err_disabled")
+            CameraAccessException.CAMERA_DISCONNECTED -> msg("camera_err_disconnected")
+            CameraAccessException.CAMERA_ERROR -> msg("camera_err_device")
+            CameraAccessException.CAMERA_IN_USE -> msg("camera_err_in_use")
+            CameraAccessException.MAX_CAMERAS_IN_USE -> msg("camera_err_too_many_open")
+            else -> e.message ?: msg("camera_err_access_code", e.reason)
         }
 
         fun describe(e: Exception): String = when (e) {
             is CameraAccessException -> accessReason(e)
-            is IllegalStateException -> "the camera session closed"
+            is IllegalStateException -> msg("camera_err_session_closed")
             else -> e.message ?: e.javaClass.simpleName
         }
     }

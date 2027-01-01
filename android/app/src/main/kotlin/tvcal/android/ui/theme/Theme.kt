@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.profiles.onYouTube
 import tvcal.android.storage.colourSwatch
 import tvcal.kit.SignalMode
@@ -81,10 +83,10 @@ val SignalMode.order: Int get() = SignalMode.entries.indexOf(this) + 1
 
 val SignalMode.blurb: String
     get() = when (this) {
-        SignalMode.SDR -> "Everyday TV. Start here."
-        SignalMode.HDR10 -> "HDR films. After SDR."
-        SignalMode.HDR10P -> "Pattern files on a USB stick. After HDR10."
-        SignalMode.DV -> "Pattern files on a USB stick. After HDR10."
+        SignalMode.SDR -> AppText.get(R.string.everyday_tv_start_here)
+        SignalMode.HDR10 -> AppText.get(R.string.hdr_films_after_sdr)
+        SignalMode.HDR10P -> AppText.get(R.string.pattern_files_usb_stick_after)
+        SignalMode.DV -> AppText.get(R.string.pattern_files_usb_stick_after)
     }
 
 /**

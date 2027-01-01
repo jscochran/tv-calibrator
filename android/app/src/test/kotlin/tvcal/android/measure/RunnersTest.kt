@@ -11,6 +11,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tvcal.android.AppText
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.CameraXYZMeter
 import tvcal.android.camera.UnavailableCameraMeter
@@ -136,7 +137,7 @@ class RunnersTest {
         runCurrent()
         assertEquals(SweepRunner.Phase.Waiting, runner.phase)
         assertEquals(camera, runner.camera)
-        assertEquals("The camera is off. The camera was interrupted.", runner.cameraProblem)
+        assertEquals("The camera is off. The camera was interrupted.", runner.cameraProblem?.let(AppText::text))
         runner.cancel()
         assertNull(result.await())
         // The next run starts its count again.
@@ -159,15 +160,15 @@ class RunnersTest {
         assertEquals(SweepRunner.NO_READINGS, SweepRunner.cameraProblem(true, CameraMeter.READY_POINT, missed = 7))
         assertEquals(
             "The camera isn't taking photos. If another app is using the camera, close it.",
-            SweepRunner.NO_READINGS,
+            AppText.text(SweepRunner.NO_READINGS),
         )
         // Off wins over the misses; the camera's own message is added unless it says the same.
-        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, CameraMeter.OFF, missed = 5))
-        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, "", missed = 0))
-        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, null, missed = 0))
+        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, CameraMeter.OFF, missed = 5)?.let(AppText::text))
+        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, "", missed = 0)?.let(AppText::text))
+        assertEquals("The camera is off.", SweepRunner.cameraProblem(false, null, missed = 0)?.let(AppText::text))
         assertEquals(
-            "The camera is off. ${CameraMeter.PERMISSION}",
-            SweepRunner.cameraProblem(false, CameraMeter.PERMISSION, missed = 0),
+            "The camera is off. ${AppText.text(CameraMeter.PERMISSION)}",
+            SweepRunner.cameraProblem(false, CameraMeter.PERMISSION, missed = 0)?.let(AppText::text),
         )
     }
 
@@ -182,6 +183,26 @@ class RunnersTest {
         }
         assertNull(runner.run(broken, quick))
         assertEquals(SweepRunner.Phase.Failed("No camera."), runner.phase)
+    }
+
+    /** A failure the sweep makes is kept as made (a message); the card shows its sentence, his English here. */
+    @Test
+    fun aFailureIsShownAsItsSentence() = runTest {
+        val runner = SweepRunner(backgroundScope)
+        val broken = object : Meter {
+            override fun now(): Double = 0.0
+            override suspend fun sleep(seconds: Double) {}
+            override suspend fun read(): MeterReading = throw MeasureError.OutOfOrder
+            override val integration: Double get() = 0.25
+        }
+        assertNull(runner.run(broken, quick))
+        val failed = runner.phase as SweepRunner.Phase.Failed
+        assertEquals(
+            "The greys came in out of order, so the camera and the video got out of step. Start the measurement, " +
+                "then play the video from the very beginning.",
+            failed.shown,
+        )
+        assertEquals("No camera.", SweepRunner.Phase.Failed("No camera.").shown)
     }
 
     @Test

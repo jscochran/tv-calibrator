@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the TV shows (menus, controls, picture modes) in English: the form a TV whose menus are in English
+         gets, and the half in parentheses of the other. Each name in the language is NAME_in_language (AppText.name). -->
+    <string name="tvcode_control_red" translatable="false">Red</string>
+    <string name="tvcode_control_green" translatable="false">Green</string>
+    <string name="tvcode_control_blue" translatable="false">Blue</string>
+    <string name="tvcode_colour_cyan" translatable="false">Cyan</string>
+    <string name="tvcode_colour_magenta" translatable="false">Magenta</string>
+    <string name="tvcode_colour_yellow" translatable="false">Yellow</string>
+    <string name="tvcode_gain_else" translatable="false">Gain</string>
+    <string name="tvcode_offset_sony" translatable="false">Bias</string>
+    <string name="tvcode_offset_panasonic" translatable="false">Cutoff</string>
+    <string name="tvcode_offset_else" translatable="false">Offset</string>
+    <string name="tvcode_wb_samsung" translatable="false">Picture › Expert Settings › White Balance (2 Point)</string>
+    <string name="tvcode_wb_sony" translatable="false">Picture › Advanced settings › Colour › White balance</string>
+    <string name="tvcode_wb_hisense" translatable="false">Picture › Picture Mode Settings › White Balance</string>
+    <string name="tvcode_wb_panasonic" translatable="false">Picture › Advanced Settings › White Balance (2p)</string>
+    <string name="tvcode_wb_philips" translatable="false">Picture › Advanced › Colour › Colour temperature › Custom</string>
+    <string name="tvcode_wb_vizio" translatable="false">Picture › Picture Mode Edit › Color Calibration › Color Temperature</string>
+    <string name="tvcode_wb_toshiba" translatable="false">Picture › Advanced settings › White balance</string>
+    <string name="tvcode_wb_sharp" translatable="false">Picture › Expert settings › White balance</string>
+    <string name="tvcode_cms_lg" translatable="false">Picture › Advanced Settings › Colour › Colour Management System</string>
+    <string name="tvcode_cms_samsung" translatable="false">Picture › Expert Settings › Color Space Settings › Custom</string>
+    <string name="tvcode_cms_sony" translatable="false">Picture › Advanced settings › Colour › Advanced colour adjustment</string>
+    <string name="tvcode_cms_tcl" translatable="false">Picture › Advanced settings › Colour tuner</string>
+    <string name="tvcode_cms_hisense" translatable="false">Picture › Picture Mode Settings › Color Tuner</string>
+    <string name="tvcode_cms_panasonic" translatable="false">Picture › Advanced Settings › Colour Management</string>
+    <string name="tvcode_cms_philips" translatable="false">Picture › Advanced › Colour › Colour control</string>
+    <string name="tvcode_cms_vizio" translatable="false">Picture › Picture Mode Edit › Color Calibration › Color Tuner</string>
+    <string name="tvcode_cms_toshiba" translatable="false">Picture › Advanced settings › Colour tuner</string>
+    <string name="tvcode_cms_sharp" translatable="false">Picture › Expert settings › Colour tuner</string>
+    <string name="tvcode_mode_vizio_dv" translatable="false">Dolby Vision Dark</string>
+    <string name="tvcode_mode_vizio" translatable="false">Calibrated Dark</string>
+    <string name="tvcode_mode_roku_dv" translatable="false">Dolby Vision Dark</string>
+    <string name="tvcode_mode_roku" translatable="false">Movie</string>
+    <string name="tvcode_items_lg_sdr" translatable="false">Gamma: BT.1886, Colour Temperature: Warm 50</string>
+    <string name="tvcode_items_samsung_sdr" translatable="false">Colour Tone: Warm2, Gamma: BT.1886</string>
+    <string name="tvcode_items_samsung_hdr" translatable="false">HDR Tone Mapping: Static, ST.2084: 0</string>
+    <string name="tvcode_items_sony_sdr" translatable="false">Colour temperature: Expert 1</string>
+    <string name="tvcode_items_panasonic_sdr" translatable="false">Colour Temperature: Warm2</string>
+    <string name="tvcode_items_philips_sdr" translatable="false">Colour temperature: Warm</string>
+    <string name="tvcode_items_roku_sdr" translatable="false">Color temperature: Warm</string>
+    <string name="tvcode_items_other_sdr" translatable="false">Colour temperature: Warm</string>
+    <string name="tvcode_cmsname_lg_hue" translatable="false">Tint</string>
+    <string name="tvcode_cmsname_lg_saturation" translatable="false">Saturation</string>
+    <string name="tvcode_cmsname_lg_brightness" translatable="false">Luminance</string>
+    <string name="tvcode_cmsname_sony_hue" translatable="false">Hue</string>
+    <string name="tvcode_cmsname_sony_saturation" translatable="false">Saturation</string>
+    <string name="tvcode_cmsname_sony_brightness" translatable="false">Lightness</string>
+    <string name="tvcode_cmsname_vizio_hue" translatable="false">Hue</string>
+    <string name="tvcode_cmsname_vizio_saturation" translatable="false">Saturation</string>
+    <string name="tvcode_cmsname_vizio_brightness" translatable="false">Brightness</string>
+    <string name="tvcode_cmsname_else_hue" translatable="false">Hue</string>
+    <string name="tvcode_cmsname_else_saturation" translatable="false">Saturation</string>
+    <string name="tvcode_cmsname_else_brightness" translatable="false">Luminance</string>
+    <string name="tvcode_wbmenu_samsung" translatable="false">Picture › Expert Settings › White Balance</string>
+    <string name="tvcode_wbmenu_panasonic" translatable="false">Picture › Advanced Settings › White Balance</string>
+    <!-- With the texts in English there is one form. -->
+    <string name="tvcode_control_red_in_language">@string/tvcode_control_red</string>
+    <string name="tvcode_control_green_in_language">@string/tvcode_control_green</string>
+    <string name="tvcode_control_blue_in_language">@string/tvcode_control_blue</string>
+    <string name="tvcode_colour_cyan_in_language">@string/tvcode_colour_cyan</string>
+    <string name="tvcode_colour_magenta_in_language">@string/tvcode_colour_magenta</string>
+    <string name="tvcode_colour_yellow_in_language">@string/tvcode_colour_yellow</string>
+    <string name="tvcode_gain_else_in_language">@string/tvcode_gain_else</string>
+    <string name="tvcode_offset_sony_in_language">@string/tvcode_offset_sony</string>
+    <string name="tvcode_offset_panasonic_in_language">@string/tvcode_offset_panasonic</string>
+    <string name="tvcode_offset_else_in_language">@string/tvcode_offset_else</string>
+    <string name="tvcode_wb_samsung_in_language">@string/tvcode_wb_samsung</string>
+    <string name="tvcode_wb_sony_in_language">@string/tvcode_wb_sony</string>
+    <string name="tvcode_wb_hisense_in_language">@string/tvcode_wb_hisense</string>
+    <string name="tvcode_wb_panasonic_in_language">@string/tvcode_wb_panasonic</string>
+    <string name="tvcode_wb_philips_in_language">@string/tvcode_wb_philips</string>
+    <string name="tvcode_wb_vizio_in_language">@string/tvcode_wb_vizio</string>
+    <string name="tvcode_wb_toshiba_in_language">@string/tvcode_wb_toshiba</string>
+    <string name="tvcode_wb_sharp_in_language">@string/tvcode_wb_sharp</string>
+    <string name="tvcode_cms_lg_in_language">@string/tvcode_cms_lg</string>
+    <string name="tvcode_cms_samsung_in_language">@string/tvcode_cms_samsung</string>
+    <string name="tvcode_cms_sony_in_language">@string/tvcode_cms_sony</string>
+    <string name="tvcode_cms_tcl_in_language">@string/tvcode_cms_tcl</string>
+    <string name="tvcode_cms_hisense_in_language">@string/tvcode_cms_hisense</string>
+    <string name="tvcode_cms_panasonic_in_language">@string/tvcode_cms_panasonic</string>
+    <string name="tvcode_cms_philips_in_language">@string/tvcode_cms_philips</string>
+    <string name="tvcode_cms_vizio_in_language">@string/tvcode_cms_vizio</string>
+    <string name="tvcode_cms_toshiba_in_language">@string/tvcode_cms_toshiba</string>
+    <string name="tvcode_cms_sharp_in_language">@string/tvcode_cms_sharp</string>
+    <string name="tvcode_mode_vizio_dv_in_language">@string/tvcode_mode_vizio_dv</string>
+    <string name="tvcode_mode_vizio_in_language">@string/tvcode_mode_vizio</string>
+    <string name="tvcode_mode_roku_dv_in_language">@string/tvcode_mode_roku_dv</string>
+    <string name="tvcode_mode_roku_in_language">@string/tvcode_mode_roku</string>
+    <string name="tvcode_items_lg_sdr_in_language">@string/tvcode_items_lg_sdr</string>
+    <string name="tvcode_items_samsung_sdr_in_language">@string/tvcode_items_samsung_sdr</string>
+    <string name="tvcode_items_samsung_hdr_in_language">@string/tvcode_items_samsung_hdr</string>
+    <string name="tvcode_items_sony_sdr_in_language">@string/tvcode_items_sony_sdr</string>
+    <string name="tvcode_items_panasonic_sdr_in_language">@string/tvcode_items_panasonic_sdr</string>
+    <string name="tvcode_items_philips_sdr_in_language">@string/tvcode_items_philips_sdr</string>
+    <string name="tvcode_items_roku_sdr_in_language">@string/tvcode_items_roku_sdr</string>
+    <string name="tvcode_items_other_sdr_in_language">@string/tvcode_items_other_sdr</string>
+    <string name="tvcode_cmsname_lg_hue_in_language">@string/tvcode_cmsname_lg_hue</string>
+    <string name="tvcode_cmsname_lg_saturation_in_language">@string/tvcode_cmsname_lg_saturation</string>
+    <string name="tvcode_cmsname_lg_brightness_in_language">@string/tvcode_cmsname_lg_brightness</string>
+    <string name="tvcode_cmsname_sony_hue_in_language">@string/tvcode_cmsname_sony_hue</string>
+    <string name="tvcode_cmsname_sony_saturation_in_language">@string/tvcode_cmsname_sony_saturation</string>
+    <string name="tvcode_cmsname_sony_brightness_in_language">@string/tvcode_cmsname_sony_brightness</string>
+    <string name="tvcode_cmsname_vizio_hue_in_language">@string/tvcode_cmsname_vizio_hue</string>
+    <string name="tvcode_cmsname_vizio_saturation_in_language">@string/tvcode_cmsname_vizio_saturation</string>
+    <string name="tvcode_cmsname_vizio_brightness_in_language">@string/tvcode_cmsname_vizio_brightness</string>
+    <string name="tvcode_cmsname_else_hue_in_language">@string/tvcode_cmsname_else_hue</string>
+    <string name="tvcode_cmsname_else_saturation_in_language">@string/tvcode_cmsname_else_saturation</string>
+    <string name="tvcode_cmsname_else_brightness_in_language">@string/tvcode_cmsname_else_brightness</string>
+    <string name="tvcode_wbmenu_samsung_in_language">@string/tvcode_wbmenu_samsung</string>
+    <string name="tvcode_wbmenu_panasonic_in_language">@string/tvcode_wbmenu_panasonic</string>
+    <string name="tvmenu_lg_wb_2pt_in_language">@string/tvmenu_lg_wb_2pt</string>
+    <string name="tvmenu_tcl_wb_in_language">@string/tvmenu_tcl_wb</string>
+    <string name="tvmenu_button_advanced_picture_settings_e_in_language">@string/tvmenu_button_advanced_picture_settings_e</string>
+    <string name="tvmenu_white_balance_menu_often_under_in_language">@string/tvmenu_white_balance_menu_often_under</string>
+    <string name="tvmenu_button_advanced_picture_settings_e_2_in_language">@string/tvmenu_button_advanced_picture_settings_e_2</string>
+    <string name="tvmenu_colour_management_menu_often_calle_in_language">@string/tvmenu_colour_management_menu_often_calle</string>
+    <string name="tvmenu_dolby_vision_filmmaker_mode_or_in_language">@string/tvmenu_dolby_vision_filmmaker_mode_or</string>
+    <string name="tvmenu_professional_or_custom_in_language">@string/tvmenu_professional_or_custom</string>
+    <string name="tvmenu_dolby_vision_dark_or_dolby_in_language">@string/tvmenu_dolby_vision_dark_or_dolby</string>
+    <string name="tvmenu_filmmaker_mode_or_theater_night_in_language">@string/tvmenu_filmmaker_mode_or_theater_night</string>
+    <string name="tvmenu_movie_or_filmmaker_mode_in_language">@string/tvmenu_movie_or_filmmaker_mode</string>
+    <string name="tvmenu_filmmaker_mode_or_movie_cinema_in_language">@string/tvmenu_filmmaker_mode_or_movie_cinema</string>
+    <string name="tvmenu_energy_saving_ai_brightness_off_in_language">@string/tvmenu_energy_saving_ai_brightness_off</string>
+    <string name="tvmenu_dynamic_tone_mapping_off_in_language">@string/tvmenu_dynamic_tone_mapping_off</string>
+    <string name="tvmenu_energy_saving_adaptive_brightness_in_language">@string/tvmenu_energy_saving_adaptive_brightness</string>
+    <string name="tvmenu_readings_jumping_around_turn_off_in_language">@string/tvmenu_readings_jumping_around_turn_off</string>
+    <string name="tvmenu_light_sensor_live_colour_advanced_in_language">@string/tvmenu_light_sensor_live_colour_advanced</string>
+    <string name="tvmenu_hdr_tone_mapping_off_in_language">@string/tvmenu_hdr_tone_mapping_off</string>
+    <string name="tvmenu_dynamic_contrast_eco_energy_saving_in_language">@string/tvmenu_dynamic_contrast_eco_energy_saving</string>
+    <string name="tvmenu_colour_temperature_warm_or_low_in_language">@string/tvmenu_colour_temperature_warm_or_low</string>
+    <string name="tvmenu_any_dynamic_tone_mapping_off_in_language">@string/tvmenu_any_dynamic_tone_mapping_off</string>
+    <string name="tvmenu_local_dimming_low_or_medium_in_language">@string/tvmenu_local_dimming_low_or_medium</string>
+    <string name="tvmenu_ambient_sensor_dynamic_contrast_of_in_language">@string/tvmenu_ambient_sensor_dynamic_contrast_of</string>
+    <string name="tvmenu_hdr_brightness_enhancer_dynamic_hd_in_language">@string/tvmenu_hdr_brightness_enhancer_dynamic_hd</string>
+    <string name="tvmenu_ambilight_light_sensor_dynamic_con_in_language">@string/tvmenu_ambilight_light_sensor_dynamic_con</string>
+    <string name="tvmenu_hdr_plus_tone_mapping_off_in_language">@string/tvmenu_hdr_plus_tone_mapping_off</string>
+    <string name="tvmenu_auto_brightness_control_off_contra_in_language">@string/tvmenu_auto_brightness_control_off_contra</string>
+    <string name="tvmenu_color_temperature_normal_vizios_fi_in_language">@string/tvmenu_color_temperature_normal_vizios_fi</string>
+    <string name="tvmenu_dynamic_contrast_action_smoothing_in_language">@string/tvmenu_dynamic_contrast_action_smoothing</string>
+    <string name="tvmenu_energy_saving_light_sensors_contra_in_language">@string/tvmenu_energy_saving_light_sensors_contra</string>
+    <string name="tvmenu_dynamic_tone_mapping_off_2_in_language">@string/tvmenu_dynamic_tone_mapping_off_2</string>
+    <string name="tvmenu_hdr10_mode_plain_setting_not_in_language">@string/tvmenu_hdr10_mode_plain_setting_not</string>
+    <string name="picture_mode_in_language">@string/picture_mode</string>
+    <string name="tvmenu_picture_advanced_settings_colour_c_2_in_language">@string/tvmenu_picture_advanced_settings_colour_c_2</string>
+    <string name="tvmenu_picture_expert_settings_color_spac_2_in_language">@string/tvmenu_picture_expert_settings_color_spac_2</string>
+    <string name="tvmenu_live_colour_off_in_language">@string/tvmenu_live_colour_off</string>
+    <string name="tvmenu_colour_gamut_or_colour_space_in_language">@string/tvmenu_colour_gamut_or_colour_space</string>
+    <string name="tvmenu_red_green_blue_sliders_in_language">@string/tvmenu_red_green_blue_sliders</string>
+    <string name="tvmenu_hue_saturation_luminance_in_language">@string/tvmenu_hue_saturation_luminance</string>
+    <string name="your_tv_is_showing_stronger_colours_in_language">@string/your_tv_is_showing_stronger_colours</string>
+    <string name="your_tv_is_showing_weaker_colours_in_language">@string/your_tv_is_showing_weaker_colours</string>
+    <string name="red_green_blue_sliders_in_language">@string/red_green_blue_sliders</string>
+    <string name="hue_saturation_brightness_sliders_in_language">@string/hue_saturation_brightness_sliders</string>
+    <string name="tv_open_picture_match_these_in_language">@string/tv_open_picture_match_these</string>
+    <string name="adjust_red_blue_in_language">@string/adjust_red_blue</string>
+    <string name="adjust_red_blue_control_in_language">@string/adjust_red_blue_control</string>
+    <string name="adjust_red_blue_control_nearest_in_language">@string/adjust_red_blue_control_nearest</string>
+    <string name="tvmenu_multipoint_path_in_language">@string/tvmenu_multipoint_path</string>
+    <string name="demo_control_blue_in_language">@string/demo_control_blue</string>
+    <string name="demo_control_red_in_language">@string/demo_control_red</string>
+    <string name="demo_control_blue_pct_in_language">@string/demo_control_blue_pct</string>
+    <string name="demo_control_red_pct_in_language">@string/demo_control_red_pct</string>
+    <string name="until_both_bars_sit_line_in_language">@string/until_both_bars_sit_line</string>
+    <string name="demo_cms_red_in_language">@string/demo_cms_red</string>
+    <string name="demo_cms_green_in_language">@string/demo_cms_green</string>
+    <string name="demo_cms_blue_in_language">@string/demo_cms_blue</string>
+    <string name="run_before_check_first_red_in_language">@string/run_before_check_first_red</string>
+    <string name="finder_row_a11y_blue_in_language">@string/finder_row_a11y_blue</string>
+    <string name="finder_row_a11y_red_in_language">@string/finder_row_a11y_red</string>
+    <string name="finder_control_blue_in_language">@string/finder_control_blue</string>
+    <string name="finder_control_red_in_language">@string/finder_control_red</string>
+    <string name="gain_in_language">@string/gain</string>
+    <string name="red_green_blue_in_language">@string/red_green_blue</string>
+    <string name="tvmenu_lg_wb_in_language">@string/tvmenu_lg_wb</string>
+</resources>

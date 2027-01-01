@@ -44,8 +44,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.storage.Brand
+import tvcal.android.storage.MenuLanguage
+import tvcal.android.storage.menuAnswerAfter
 import tvcal.android.storage.Multipoint
 import tvcal.android.storage.PanelType
 import tvcal.android.storage.TVRecord
@@ -80,6 +84,8 @@ import tvcal.kit.ColourMenu
  * grid (3 columns; picking a brand sets its multipoint/colour menu unless known), PanelChoice,
  * MultipointChoice, ColourMenuChoice. Save: app.model.add(t) then [onDismiss] then [onAdded](t), or
  * app.model.update(t) then [onDismiss]. New TVs start with the brand's defaults and "known" false.
+ * When the app is not in English, a page after the brand asks what language the TV's menus are in (MenuLanguageChoice;
+ * a TV with no answer needs one: [asksMenuLanguage]), and the pages after it name the TV's menus in that form.
  */
 @Composable
 fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Unit = {}) {
@@ -92,6 +98,12 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
     var colourMenu by rememberSaveable { mutableStateOf(tv?.colourMenu ?: Brand.LG.colourMenu) }
     var colourMenuKnown by rememberSaveable { mutableStateOf(tv?.colourMenuKnown ?: false) }
     var panel by rememberSaveable { mutableStateOf(tv?.panel ?: PanelType.UNKNOWN) }
+    var menuLanguage by rememberSaveable { mutableStateOf(tv?.menuLanguage) }
+    val names = AppText.menuNames(menuLanguage)
+    val askLanguage = !AppText.inEnglish()
+    // The page is the question for a TV the file has no answer for (a new one, or one saved while the app was in
+    // English); for a TV with an answer it is the setting that changes it.
+    val asked = asksMenuLanguage(tv, AppText.inEnglish())
 
     // Swift trimmingCharacters(in: .whitespaces): the Unicode space separators and tab (not newlines).
     val trimmedName = name.trim { it == '\t' || it.category == CharCategory.SPACE_SEPARATOR }
@@ -105,6 +117,7 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             colourMenu = colourMenu,
             colourMenuKnown = colourMenuKnown,
             panel = panel,
+            menuAnswer = menuAnswerAfter(tv?.menuAnswer, menuLanguage),
         )
         if (tv == null) {
             app.model.add(t)
@@ -116,10 +129,10 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         }
     }
 
-    val pages = listOf(
+    val pages = listOfNotNull(
         WalkPage(
-            title = "Which screen is this?",
-            text = "You can change these details later.",
+            title = AppText.get(R.string.which_screen),
+            text = AppText.get(R.string.you_can_change_these_details),
             extra = {
                 NameAndBrand(
                     name = name,
@@ -133,18 +146,23 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
                 )
             },
         ),
+        if (!askLanguage) null else WalkPage(
+            title = if (asked) AppText.get(R.string.tv_menu_language_title) else AppText.get(R.string.tv_menu_language_setting),
+            text = if (asked) AppText.get(R.string.tv_menu_language_note) else AppText.get(R.string.tv_menu_language_title),
+            extra = { MenuLanguageChoice(selection = menuLanguage, onSelect = { menuLanguage = it }) },
+        ),
         WalkPage(
-            title = "What kind of screen is it?",
-            text = "The camera reads each kind differently. The model name or the box usually says.",
+            title = AppText.get(R.string.what_kind_screen),
+            text = AppText.get(R.string.camera_reads_each_kind_differently),
             extra = { PanelChoice(selection = panel, onSelect = { panel = it }) },
         ),
         WalkPage(
-            title = "Its white balance menu",
-            text = "On the TV, open ${brand.whiteBalancePath}",
+            title = AppText.get(R.string.white_balance_menu),
+            text = AppText.get(R.string.tv_open, brand.whiteBalancePath(names)),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, modifier = Modifier.fillMaxSize()) }
-                    MultipointChoice(brand = brand, selection = multipoint, known = multipointKnown, onChange = { m, k ->
+                    WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, names = names, modifier = Modifier.fillMaxSize()) }
+                    MultipointChoice(brand = brand, names = names, selection = multipoint, known = multipointKnown, onChange = { m, k ->
                         multipoint = m
                         multipointKnown = k
                     })
@@ -152,12 +170,12 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             },
         ),
         WalkPage(
-            title = "Its colour menu",
-            text = "On the TV, open ${brand.colourMenuPath}. Which controls can you see?",
+            title = AppText.get(R.string.colour_menu),
+            text = AppText.get(R.string.tv_open_which_controls_can, brand.colourMenuPath(names)),
             extra = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, modifier = Modifier.fillMaxSize()) }
-                    ColourMenuChoice(brand = brand, selection = colourMenu, known = colourMenuKnown, onChange = { c, k ->
+                    WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, names = names, modifier = Modifier.fillMaxSize()) }
+                    ColourMenuChoice(brand = brand, names = names, selection = colourMenu, known = colourMenuKnown, onChange = { c, k ->
                         colourMenu = c
                         colourMenuKnown = k
                     })
@@ -182,18 +200,25 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
             Column(Modifier.fillMaxSize()) {
                 // The inline title with the cancellation X (Swift accessibilityLabel "Cancel").
                 NavBar(
-                    if (tv == null) "Add a Screen" else "Screen settings",
+                    if (tv == null) AppText.get(R.string.add_screen) else AppText.get(R.string.screen_settings),
                     leading = NavLeading.CLOSE,
                     onLeading = onDismiss,
-                    leadingLabel = "Cancel",
+                    leadingLabel = AppText.get(R.string.action_cancel),
                 )
                 PinnedActionHost(Modifier.weight(1f).fillMaxWidth().nestedScroll(dismissKeyboard)) {
                     ScreenColumn {
                         Walkthrough(
                             pages = pages,
-                            finishTitle = if (tv == null) "Add this screen" else "Save",
-                            section = "Screen details",
-                            canAdvance = { i -> i != 0 || trimmedName.isNotEmpty() },
+                            finishTitle = if (tv == null) AppText.get(R.string.add_screen_2) else AppText.get(R.string.action_save),
+                            section = AppText.get(R.string.screen_details),
+                            canAdvance = { i ->
+                                when {
+                                    i == 0 -> trimmedName.isNotEmpty()
+                                    // A TV's menus are named the way the user says: the question needs an answer.
+                                    i == 1 && asked -> menuLanguage != null
+                                    else -> true
+                                }
+                            },
                             onFinish = { save() },
                         )
                     }
@@ -202,6 +227,14 @@ fun TVSetupFlow(tv: TVRecord?, onDismiss: () -> Unit, onAdded: (TVRecord) -> Uni
         }
     }
 }
+
+/**
+ * Whether adding or editing a TV asks "Is your TV menu in your language or in English?": when the app is not in
+ * English and the file has no answer for the TV, whether it is a new one or one saved while the app was in English
+ * (or before the question). An answer this version does not know is an answer: the TV is not asked, and the person
+ * can still choose in Screen settings.
+ */
+internal fun asksMenuLanguage(tv: TVRecord?, appInEnglish: Boolean): Boolean = !appInEnglish && tv?.menuAnswer == null
 
 /** The first page's controls: the screen name, the brand grid and the hint. */
 @Composable
@@ -212,7 +245,7 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
     val fieldShape = RoundedCornerShape(14.dp)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Screen name", style = Fonts.captionBrand, color = Color.White)
+            Text(AppText.get(R.string.screen_name), style = Fonts.captionBrand, color = Color.White)
             // Swift TextField: 16 pt, 16 pt sides, at least 54 tall, on a card with a 1 pt hairline that
             // turns teal while focused; the prompt in the secondary colour.
             BasicTextField(
@@ -239,14 +272,14 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (name.isEmpty()) {
-                            Text("e.g. Living room OLED", style = Fonts.brand(16f), color = Theme.textSecondary, maxLines = 1)
+                            Text(AppText.get(R.string.e_g_living_room_oled), style = Fonts.brand(16f), color = Theme.textSecondary, maxLines = 1)
                         }
                         inner()
                     }
                 },
             )
         }
-        Text("Brand", style = Fonts.captionBrand, color = Color.White)
+        Text(AppText.get(R.string.brand), style = Fonts.captionBrand, color = Color.White)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             for (row in Brand.entries.chunked(3)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -255,7 +288,7 @@ private fun NameAndBrand(name: String, onName: (String) -> Unit, brand: Brand, o
                 }
             }
         }
-        Text("Choose the name you’ll recognise from the sofa.", style = Fonts.captionBrand.secondary())
+        Text(AppText.get(R.string.choose_name_youll_recognise_from), style = Fonts.captionBrand.secondary())
     }
 }
 
@@ -349,6 +382,24 @@ fun PanelChoice(selection: PanelType, onSelect: (PanelType) -> Unit, modifier: M
     }
 }
 
+/** "In my language" / "In English": the language of the TV's own menus (MenuLanguage). */
+@Composable
+fun MenuLanguageChoice(selection: MenuLanguage?, onSelect: (MenuLanguage) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (m in MenuLanguage.entries) {
+            ChoiceTile(
+                title = when (m) {
+                    MenuLanguage.LOCAL -> AppText.get(R.string.tv_menu_language_local)
+                    MenuLanguage.ENGLISH -> AppText.get(R.string.tv_menu_language_english)
+                },
+                selected = selection == m,
+                art = Symbols.tv,
+                onClick = { onSelect(m) },
+            )
+        }
+    }
+}
+
 /**
  * "Only 2 points" / "10 points" / "20 points" (selected only when [known]) and "Not sure: ask me when we get
  * there" (selected when not known; picks brand.multipoint). [onChange] gets (selection, known).
@@ -356,19 +407,20 @@ fun PanelChoice(selection: PanelType, onSelect: (PanelType) -> Unit, modifier: M
 @Composable
 fun MultipointChoice(
     brand: Brand,
+    names: MenuLanguage,
     selection: Multipoint,
     known: Boolean,
     onChange: (Multipoint, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun title(m: Multipoint): String = when (m) {
-        Multipoint.NONE -> "Only 2 points"
-        Multipoint.TEN -> "10 points"
-        Multipoint.TWENTY -> "20 points"
+        Multipoint.NONE -> AppText.get(R.string.only_points)
+        Multipoint.TEN -> AppText.get(R.string.points)
+        Multipoint.TWENTY -> AppText.get(R.string.points_2)
     }
 
     fun detail(m: Multipoint): String = when (m) {
-        Multipoint.NONE -> "Gain and ${brand.offsetName}"
+        Multipoint.NONE -> AppText.name(names, R.string.gain, brand.offsetName(names))
         Multipoint.TEN -> "10%, 20% … 100%"
         Multipoint.TWENTY -> "5%, 10% … 100%"
     }
@@ -381,11 +433,11 @@ fun MultipointChoice(
                 art = Symbols.sliders,
                 onClick = { onChange(m, true) },
                 detail = detail(m),
-                note = if (m == brand.multipoint) "Usual for ${brand.label}" else null,
+                note = if (m == brand.multipoint) AppText.get(R.string.usual_for, brand.label) else null,
             )
         }
         ChoiceTile(
-            title = "Not sure: ask me when we get there",
+            title = AppText.get(R.string.not_sure_ask_me_when),
             selected = !known,
             art = Symbols.sliders,
             onClick = { onChange(brand.multipoint, false) },
@@ -397,15 +449,16 @@ fun MultipointChoice(
 @Composable
 fun ColourMenuChoice(
     brand: Brand,
+    names: MenuLanguage,
     selection: ColourMenu,
     known: Boolean,
     onChange: (ColourMenu, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     fun title(c: ColourMenu): String = when (c) {
-        ColourMenu.HSL -> brand.cmsMenuLabel
-        ColourMenu.RGB_SLIDERS -> "Red / Green / Blue"
-        ColourMenu.OFF -> "No colour menu"
+        ColourMenu.HSL -> brand.cmsMenuLabel(names)
+        ColourMenu.RGB_SLIDERS -> AppText.name(names, R.string.red_green_blue)
+        ColourMenu.OFF -> AppText.get(R.string.no_colour_menu)
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -415,11 +468,11 @@ fun ColourMenuChoice(
                 selected = known && selection == c,
                 art = Symbols.sliders,
                 onClick = { onChange(c, true) },
-                note = if (c == brand.colourMenu) "Usual for ${brand.label}" else null,
+                note = if (c == brand.colourMenu) AppText.get(R.string.usual_for, brand.label) else null,
             )
         }
         ChoiceTile(
-            title = "Not sure",
+            title = AppText.get(R.string.not_sure),
             selected = !known,
             art = Symbols.sliders,
             onClick = { onChange(brand.colourMenu, false) },
@@ -438,33 +491,34 @@ fun MenuQuestionCard(tv: TVRecord, colours: Boolean, modifier: Modifier = Modifi
     var multipoint by remember(tv.id) { mutableStateOf(tv.multipoint) }
     var colourMenu by remember(tv.id) { mutableStateOf(tv.colourMenu) }
     var known by remember(tv.id, colours) { mutableStateOf(false) }
+    val names = AppText.menuNames(tv)
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            if (colours) "First: your TV’s colour menu" else "First: your TV’s white balance menu",
+            if (colours) AppText.get(R.string.first_your_tvs_colour_menu) else AppText.get(R.string.first_your_tvs_white_balance),
             style = Fonts.stepTitleStyle,
         )
         Text(
-            if (colours) "On the TV, open ${tv.brand.colourMenuPath}. Which sliders does each colour have?"
-            else "On the TV, open ${tv.brand.whiteBalancePath} and look for a 10 or 20 point option. Which does it have?",
+            if (colours) AppText.get(R.string.tv_open_which_sliders_does, tv.brand.colourMenuPath(names))
+            else AppText.get(R.string.tv_open_look_for_or, tv.brand.whiteBalancePath(names)),
             style = Fonts.bodyBrand.secondary().lineSpacing(4f),
         )
         if (colours) {
-            WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, modifier = Modifier.fillMaxSize()) }
-            ColourMenuChoice(brand = tv.brand, selection = colourMenu, known = known, onChange = { c, k ->
+            WalkArtPanel(height = 130.dp) { ColourMenuArt(menu = colourMenu, names = names, modifier = Modifier.fillMaxSize()) }
+            ColourMenuChoice(brand = tv.brand, names = names, selection = colourMenu, known = known, onChange = { c, k ->
                 colourMenu = c
                 known = k
             })
         } else {
-            WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, modifier = Modifier.fillMaxSize()) }
-            MultipointChoice(brand = tv.brand, selection = multipoint, known = known, onChange = { m, k ->
+            WalkArtPanel(height = 130.dp) { WhiteBalanceArt(points = multipoint.artPoints, names = names, modifier = Modifier.fillMaxSize()) }
+            MultipointChoice(brand = tv.brand, names = names, selection = multipoint, known = known, onChange = { m, k ->
                 multipoint = m
                 known = k
             })
         }
     }
 
-    PinnedAction("Continue", enabled = known) {
+    PinnedAction(AppText.get(R.string.action_continue), enabled = known) {
         val t = if (colours) {
             tv.copy(colourMenu = colourMenu, colourMenuKnown = true)
         } else {

@@ -371,7 +371,7 @@ object AutoCalibration {
                         val d = dq.map { LevelValue(id = it.id, level = it.level, value = it.v(C) / g) }
                         val top = d.filter { it.level >= 0.7 }.map { it.value }
                         if (top.isNotEmpty() && top.fold(0.0) { s, x -> s + x } / top.size.toDouble() < REL_MIN) {
-                            st.notes = st.notes + "$C-Gain barely changed the picture during learning - using a safe default."
+                            st.notes = st.notes + msg("kit_gain_barely_changed_picture_during", C)
                         }
                         relG[C] = smooth(d, lo = REL_MIN * 0.5, hi = REL_MAX)
                     }
@@ -665,14 +665,25 @@ object AutoCalibration {
                     if (sens.k == null) {
                         sens = sens.copy(k = 0.004)      // never learned (e.g. a primary wasn't measured): start cautious
                         if (sens.kScale == null) sens = sens.copy(kScale = 1.0)
-                        notes.add("Colour corrections are starting from an estimate for this TV; they'll sharpen with each round.")
+                        notes.add(msg("kit_colour_corrections_are_starting_fr"))
                     }
                     val k = (sens.k ?: 0.004) * (sens.kScale ?: 1.0)
                     val meas = st.rounds[st.rounds.size - 1].meas
-                    val missing = listOf("RED", "GREEN", "BLUE").filter { meas[it] == null }.map { autoCapitalized(it) }
+                    val missing = listOf("RED", "GREEN", "BLUE").filter { meas[it] == null }.map {
+                        when (it) {
+                            "RED" -> msg("in_text_red")
+                            "GREEN" -> msg("in_text_green")
+                            else -> msg("in_text_blue")
+                        }
+                    }
                     if (missing.isNotEmpty()) {
-                        notes.add("${missing.joinToString(", ")} couldn't be measured this round, so its own slider isn't " +
-                            "adjusted and the other colours use its ideal value instead.")
+                        // One list text of the language ("Red, Green" in English, as before).
+                        val list = when (missing.size) {
+                            1 -> missing[0]
+                            2 -> msg("kit_colours_list_2", missing[0], missing[1])
+                            else -> msg("kit_colours_list_3", missing[0], missing[1], missing[2])
+                        }
+                        notes.add(msg("kit_colours_not_measured", list))
                     }
                     val M = colourBasis(meas, hdr)
                     if (M != null) {
@@ -692,16 +703,13 @@ object AutoCalibration {
                     sens = newSens
                     changes.putAll(hsl)
                     if (hsl.isNotEmpty() && sens.hslLearned.isEmpty()) {
-                        notes.add("Colour changes start small: the app learns from the next round how much one click of " +
-                            "hue, saturation and brightness moves on this TV, and which way.")
+                        notes.add(msg("kit_colour_changes_start_small_app"))
                     }
                 }
                 ColourMenu.OFF -> {}
             }
             if (sens.p20Dead.size >= 2) {
-                notes.add("The 20-point controls on this TV don't move the steps the app expects (for example, many " +
-                    "clicks at one point barely changed that step). The app sticks to 2-point here; fine-tune " +
-                    "by hand with the Live meter if you need to.")
+                notes.add(msg("kit_point_controls_tv_dont_move"))
             }
             return Triple(stage, changes.toMap(), notes.toList())
         } finally {
@@ -720,11 +728,11 @@ object AutoCalibration {
     }
 
     internal fun describeSetup(s: RoundSetup): String {
-        val src = mapOf("video" to "the pattern video", "iphone" to "the iPhone showing the patches")[s.source] ?: "?"
-        var met = mapOf("hl" to "the Display Plus HL", "iphone" to "the iPhone camera")[s.meter] ?: "?"
+        val src = mapOf("video" to msg("kit_pattern_video"), "iphone" to msg("kit_iphone_showing_patches"))[s.source] ?: "?"
+        var met = mapOf("hl" to msg("kit_display_plus_hl"), "iphone" to msg("kit_iphone_camera"))[s.meter] ?: "?"
         val phone = s.phone
-        if (s.meter == "iphone" && phone != null && phone.isNotEmpty()) met += " ($phone)"
-        return "$src and $met"
+        if (s.meter == "iphone" && phone != null && phone.isNotEmpty()) met = msg("kit_meter_phone", met, phone)
+        return msg("kit_setup_joined", src, met)
     }
 
     /**
@@ -742,9 +750,7 @@ object AutoCalibration {
                 val plan = Plan(report = Analysis.analyse(cur.meas, hdr))
                 plan.banner = Banner.UNDO
                 plan.discard = true
-                plan.message = "This round was measured with ${describeSetup(cs)}, but the last one used " +
-                    "${describeSetup(ps)}. Run it again with ${describeSetup(ps)} so the app can compare like with like. " +
-                    "(This round wasn't kept.)"
+                plan.message = msg("kit_round_was_measured_with_but", describeSetup(cs), describeSetup(ps), describeSetup(ps))
                 return plan
             }
         }
@@ -758,10 +764,7 @@ object AutoCalibration {
                     val plan = Plan(report = Analysis.analyse(cur.meas, hdr))
                     plan.banner = Banner.UNDO
                     plan.discard = true
-                    plan.message = "White is now ${cfmt(w.y, 0)} cd/m², but it was ${cfmt(pw.y, 0)} " +
-                        "cd/m² last round. The white balance and colour controls can't do that, so another setting changed: " +
-                        "picture mode, brightness, peak brightness, energy saving or the light sensor. Put it back and run the " +
-                        "round again, or start over if you meant to change it. (This round wasn't kept.)"
+                    plan.message = msg("kit_white_now_cd_m_but", cfmt(w.y, 0), cfmt(pw.y, 0))
                     return plan
                 }
             }
@@ -771,7 +774,7 @@ object AutoCalibration {
         val plan = Plan(report = rep)
         plan.notes = st.notes
         if (rep.greys.isEmpty()) {
-            plan.message = "No usable greyscale readings this round."
+            plan.message = msg("kit_no_usable_greyscale_readings_round")
             return plan
         }
         when (nextStep(st)) {
@@ -779,16 +782,16 @@ object AutoCalibration {
                 plan.kind = RoundKind.PROBE_GAIN
                 plan.changes = gainProbe(cms)
                 plan.banner = Banner.LEARN
-                plan.title = "Learning round 1 of 2 - make exactly these changes, then run again"
-                plan.message = "Test nudges: the app measures how Red and Blue GAIN respond on this TV (green stays put)."
+                plan.title = msg("kit_learning_round_make_exactly_these")
+                plan.message = msg("kit_test_nudges_app_measures_how")
                 return plan
             }
             RoundKind.PROBE_OFFSET -> {
                 plan.kind = RoundKind.PROBE_OFFSET
                 plan.changes = offsetProbe()
                 plan.banner = Banner.LEARN
-                plan.title = "Learning round 2 of 2 - make exactly these changes, then run again"
-                plan.message = "This puts the gains back where they were and nudges the OFFSETS instead."
+                plan.title = msg("kit_learning_round_make_exactly_these_2")
+                plan.message = msg("kit_puts_gains_back_where_they")
                 return plan
             }
             RoundKind.CORRECT, RoundKind.UNDO -> {}
@@ -802,7 +805,7 @@ object AutoCalibration {
             plan.kind = RoundKind.UNDO
             plan.changes = prevApplied.mapValues { -it.value }
             plan.banner = Banner.UNDO
-            plan.title = "Last round made things worse - undo it with these, then run again"
+            plan.title = msg("kit_last_round_made_things_worse")
             return plan
         }
         val prescribed = prescribe(st, rep, hdr = hdr, points = points, cms = cms, prevRep = prevRep)
@@ -817,10 +820,7 @@ object AutoCalibration {
             val before = Analysis.analyse(st.rounds[fine[fine.size - 2]].meas, hdr)
             if (Analysis.greyAverage(rep, hdr) > 0.9 * Analysis.greyAverage(before, hdr)) {
                 changes = changes.filterKeys { !it.startsWith("p20:") }
-                plan.notes = plan.notes + ("The last 20-point rounds didn't improve the greyscale (dE " +
-                    "${cfmt(Analysis.greyAverage(before, hdr), 1)} -> " +
-                    "${cfmt(Analysis.greyAverage(rep, hdr), 1)}), so the app has stopped " +
-                    "adjusting it: further changes would be chasing measurement noise or the TV's own processing.")
+                plan.notes = plan.notes + (msg("kit_last_point_rounds_didnt_improve", cfmt(Analysis.greyAverage(before, hdr), 1), cfmt(Analysis.greyAverage(rep, hdr), 1)))
             }
         }
         // Same for colours: two rounds of colour changes that didn't help -> stop changing colours.
@@ -832,9 +832,7 @@ object AutoCalibration {
             val before = Analysis.analyse(st.rounds[colRounds[colRounds.size - 2]].meas, hdr)
             if (Analysis.colourAverage(rep) > 0.9 * Analysis.colourAverage(before)) {
                 changes = changes.filterKeys { !isColourKey(it) }
-                plan.notes = plan.notes + ("The last colour changes didn't improve the colours (dE " +
-                    "${cfmt(Analysis.colourAverage(before), 1)} -> " +
-                    "${cfmt(Analysis.colourAverage(rep), 1)}), so the app has stopped adjusting them.")
+                plan.notes = plan.notes + (msg("kit_last_colour_changes_didnt_improve", cfmt(Analysis.colourAverage(before), 1), cfmt(Analysis.colourAverage(rep), 1)))
             }
         }
         val avgG = Analysis.greyAverage(rep, hdr)
@@ -844,13 +842,13 @@ object AutoCalibration {
         val good = avgG < 1.2 && maxG < 2.5 && avgC < 2.0 && maxC < 3.0
         if (good || changes.isEmpty()) {
             plan.done = true
-            plan.message = if (good) "Done - greyscale and colours are on target."
-            else "That's as close as this TV's controls get (grey dE ${cfmt(avgG, 1)}, colour dE ${cfmt(avgC, 1)})."
+            plan.message = if (good) msg("kit_done_greyscale_colours_are_target")
+            else msg("kit_thats_as_close_as_tvs", cfmt(avgG, 1), cfmt(avgC, 1))
             return plan
         }
-        var title = if (stage == Stage.TWO_POINT) "Corrections - 2-point white balance"
-        else "Corrections - fine-tune with the 20-point controls"
-        if (changes.keys.any { it.startsWith("cms:") }) title += " + colours"
+        val withColours = changes.keys.any { it.startsWith("cms:") }
+        val title = if (stage == Stage.TWO_POINT) msg(if (withColours) "kit_corrections_2pt_colours" else "kit_corrections_2pt")
+        else msg(if (withColours) "kit_corrections_20pt_colours" else "kit_corrections_20pt")
         plan.kind = RoundKind.CORRECT
         plan.changes = changes
         plan.title = title
@@ -921,7 +919,7 @@ object ChangeTables {
             }
             out.add(
                 ChangeMenu(
-                    id = "20pt", title = "White Balance", subtitle = if (points == 20) "20 Point" else "Multipoint",
+                    id = "20pt", title = "White Balance", subtitle = if (points == 20) "20 Point" else msg("kit_multipoint"),
                     columns = rgb, rows = rows,
                 ),
             )
@@ -943,7 +941,7 @@ object ChangeTables {
         if (hsl.isNotEmpty()) {
             out.add(
                 ChangeMenu(
-                    id = "hsl", title = "Color Management", subtitle = "per colour",
+                    id = "hsl", title = "Color Management", subtitle = msg("kit_per_colour"),
                     columns = listOf("Hue", "Saturation", "Brightness"),
                     rows = hsl.map { c ->
                         ChangeRow(id = c, label = autoCapitalized(c), values = listOf("hue", "sat", "lum").map { v("hsl:$c:$it") })

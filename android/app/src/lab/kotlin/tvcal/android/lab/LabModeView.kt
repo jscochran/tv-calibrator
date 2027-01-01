@@ -44,7 +44,9 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.rememberCameraStarter
 import tvcal.android.profiles.ProfileImport
@@ -101,32 +103,30 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
 
     val startCamera = rememberCameraStarter { app.scope.launch { app.model.startCamera() } }
 
-    ScreenScaffold(title = "Lab mode", onLeading = onBack) {
+    ScreenScaffold(title = AppText.get(R.string.lab_mode), onLeading = onBack) {
         ScreenColumn(spacing = 12.dp) {
             Text(
-                "On the computer: open TV Calibrator (the lab tool), turn on Pro tools, and use “Train phone " +
-                    "profiles” on each TV (the more TVs, the better the profile for TVs it has never seen). Then " +
-                    "export the profile from Camera profiles and publish it with build_catalog.py.",
+                AppText.get(R.string.lab_computer_instructions),
                 style = Fonts.captionBrand.secondary(),
             )
 
             Card(spacing = 12.dp) {
-                Eyebrow("Camera")
+                Eyebrow(AppText.get(R.string.lab_camera_section))
                 if (camera.ready) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Symbols.checkmarkCircle, contentDescription = null, tint = Theme.green, modifier = Modifier.size(20.dp))
-                        Text("Camera ready", style = Fonts.bodyBrand, color = Theme.green)
+                        Text(AppText.get(R.string.lab_camera_ready), style = Fonts.bodyBrand, color = Theme.green)
                     }
                 } else if (!camera.available) {
-                    Text(camera.unavailableReason, style = Fonts.captionBrand, color = Theme.limit)
+                    Text(AppText.text(camera.unavailableReason), style = Fonts.captionBrand, color = Theme.limit)
                 } else {
-                    Text("Start the camera and measure the darkness first.", style = Fonts.bodyBrand.secondary())
+                    Text(AppText.get(R.string.lab_start_camera_first), style = Fonts.bodyBrand.secondary())
                     if (camera.message.isNotEmpty() && camera.message != CameraMeter.OFF) {
-                        Text(camera.message, style = Fonts.captionBrand.secondary())
+                        Text(AppText.text(camera.message), style = Fonts.captionBrand.secondary())
                     }
-                    SecondaryButton("Start the camera", onClick = startCamera, enabled = !camera.running)
+                    SecondaryButton(AppText.get(R.string.start_camera), onClick = startCamera, enabled = !camera.running)
                     SecondaryButton(
-                        "Measure darkness (cover the lens)",
+                        AppText.get(R.string.lab_measure_darkness_button),
                         onClick = { app.scope.launch { camera.measureDark() } },
                         enabled = camera.running && !camera.busy,
                     )
@@ -137,10 +137,10 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
 
             if (lab.isPaired) {
                 Card(spacing = 12.dp) {
-                    Eyebrow("Computer")
-                    InfoRow("Paired with", lab.macName)
-                    InfoRow("Status", if (lab.connected) "Connected" else "Not reachable")
-                    InfoRow("Readings sent", cfmt(lab.readingsSent.toDouble(), 0))
+                    Eyebrow(AppText.get(R.string.lab_computer_section))
+                    InfoRow(AppText.get(R.string.lab_paired_with), lab.macName)
+                    InfoRow(AppText.get(R.string.lab_status), if (lab.connected) AppText.get(R.string.lab_connected) else AppText.get(R.string.lab_not_reachable))
+                    InfoRow(AppText.get(R.string.lab_readings_sent), cfmt(lab.readingsSent.toDouble(), 0))
                     if (lab.lastError.isNotEmpty()) {
                         Text(lab.lastError, style = Fonts.captionBrand, color = Theme.limit)
                     }
@@ -155,16 +155,16 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
                             },
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text("Forget this computer", style = Fonts.bodyStrong, color = Theme.red)
+                        Text(AppText.get(R.string.lab_forget_computer), style = Fonts.bodyStrong, color = Theme.red)
                     }
                 }
             } else {
                 Card(spacing = 12.dp) {
-                    Eyebrow("Computers nearby")
+                    Eyebrow(AppText.get(R.string.lab_computers_nearby))
                     if (lab.found.isEmpty()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = Theme.textSecondary, strokeWidth = 2.dp)
-                            Text("Looking for TV Calibrator on your Wi-Fi…", style = Fonts.bodyBrand.secondary())
+                            Text(AppText.get(R.string.looking_for_tv_calibrator_your), style = Fonts.bodyBrand.secondary())
                         }
                     }
                     for (c in lab.found) {
@@ -194,7 +194,7 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
                             }
                         }
                     }
-                    Text("Or type the computer's address", style = Fonts.captionBrand, color = Color.White)
+                    Text(AppText.get(R.string.lab_type_address_label), style = Fonts.captionBrand, color = Color.White)
                     LabField(
                         value = address,
                         onValueChange = {
@@ -202,12 +202,11 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
                             if (it.isNotBlank()) chosen = null
                             problem = null
                         },
-                        placeholder = "e.g. 10.0.1.67 or 10.0.1.67:8766",
+                        placeholder = AppText.get(R.string.lab_address_placeholder),
                         keyboard = KeyboardType.Uri,
                     )
                     Text(
-                        "The pairing code and the computer's address are in the lab tool's sidebar, under Phones. " +
-                            "A Windows computer doesn't show up nearby: type its address.",
+                        AppText.get(R.string.lab_pairing_sidebar_hint),
                         style = Fonts.captionBrand.secondary(),
                     )
                 }
@@ -215,15 +214,15 @@ fun LabModeView(lab: LabLink, camera: CameraMeter, profiles: ProfileService, onB
                 val target = chosen?.name ?: address.takeIf { it.isNotBlank() }
                 if (target != null) {
                     Card(spacing = 12.dp) {
-                        Eyebrow("Pair with $target")
+                        Eyebrow(AppText.get(R.string.lab_pair_with, target))
                         LabField(
                             value = code,
                             onValueChange = { text -> code = text.filter { it.isDigit() }.take(4) },
-                            placeholder = "4-digit code",
+                            placeholder = AppText.get(R.string.lab_code_placeholder),
                             keyboard = KeyboardType.NumberPassword,
                         )
                         PrimaryButton(
-                            if (busy) "Pairing…" else "Pair",
+                            if (busy) AppText.get(R.string.lab_pairing) else AppText.get(R.string.lab_pair),
                             onClick = {
                                 busy = true
                                 val computer = chosen
@@ -261,29 +260,29 @@ private fun LabProfileImport(profiles: ProfileService) {
             importError = try {
                 val bytes = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                } ?: throw ProfileImport.Problem("Couldn't read that file.")
+                } ?: throw ProfileImport.Problem(AppText.get(R.string.lab_couldnt_read_file))
                 profiles.importProfile(bytes)
                 null
             } catch (e: ProfileImport.Problem) {
                 e.text
             } catch (e: Exception) {
-                e.message ?: "Couldn't read that file."
+                e.message ?: AppText.get(R.string.lab_couldnt_read_file)
             }
         }
     }
     Card(spacing = 8.dp) {
-        Eyebrow("Test a profile")
-        LinkButton("Import a profile file…", onClick = {
+        Eyebrow(AppText.get(R.string.lab_test_profile))
+        LinkButton(AppText.get(R.string.lab_import_profile), onClick = {
             importError = null
             // JSON files often come through as octet-stream or text from file managers and cloud drives.
             picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "text/json"))
         })
         if (profiles.isImported) {
-            LinkButton("Stop using the imported profile", onClick = { app.scope.launch { profiles.clearImported() } })
+            LinkButton(AppText.get(R.string.lab_stop_using_imported_profile), onClick = { app.scope.launch { profiles.clearImported() } })
         }
         importError?.let { Text(it, style = Fonts.captionBrand, color = Theme.limit) }
         Text(
-            "A profile exported from the lab tool (Camera profiles › Export), before it's published.",
+            AppText.get(R.string.lab_profile_export_hint),
             style = Fonts.captionBrand.secondary(),
         )
     }

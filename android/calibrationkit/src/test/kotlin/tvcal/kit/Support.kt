@@ -60,3 +60,20 @@ fun assertClose(a: Point2, b: Point2, tol: Double = 1e-6, message: String = "") 
     assertClose(a.x, b.x, tol, "$message.x")
     assertClose(a.y, b.y, tol, "$message.y")
 }
+
+/**
+ * The English of an engine message (see Msg.kt), read from the app's own resource file, so a test can
+ * compare the sentence with the fixtures from the lab tool's Python engine. Plain text is returned as it is.
+ */
+fun english(s: String): String {
+    val parts = parseMsg(s) ?: return s
+    val xml = File("../app/src/main/res/values/strings_kit.xml").readText()
+    val raw = Regex("""<string name="${parts.key}">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1)
+        ?: error("no English text for ${parts.key}")
+    val args = parts.args.map { if (it is MsgParts) english(msgOf(it)) else it.toString() }
+    var out = raw.replace("\\n", "\n").replace("\\'", "'").replace("\\\"", "\"").replace("\\u0020", " ").replace("%%", "%")
+    for ((i, a) in args.withIndex()) out = out.replace("%${i + 1}\$s", a).replace("%${i + 1}\$d", a)
+    return out
+}
+
+private fun msgOf(p: MsgParts): String = msg(p.key, *p.args.map { if (it is MsgParts) msgOf(it) else it }.toTypedArray())

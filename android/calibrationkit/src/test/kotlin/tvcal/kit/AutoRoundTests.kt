@@ -29,7 +29,7 @@ class AutoRoundTests {
             assertEquals("$label discard", bool(want["discard"]) ?: false, plan.discard)
             assertEquals("$label stage", str(want["stage"]), plan.stage?.rawValue)
             assertEquals("$label banner", str(want["banner"]) ?: "correct", plan.banner.rawValue)
-            assertEquals("$label title", str(want["title"]) ?: "", plan.title)
+            assertEquals("$label title", str(want["title"]) ?: "", english(plan.title))
             assertEquals("$label notes ${plan.notes}", list(want["notes"]).size, plan.notes.size)
 
             // what was learned
@@ -83,6 +83,36 @@ class AutoRoundTests {
             assertTrue("HDR $hdr $cms: greyscale dE ended at $last", last < 2.0)
             assertTrue("HDR $hdr $cms: it should improve", last < (first ?: 0.0))
         }
+    }
+
+    /** A round measured with another source, meter or phone is not compared: the message names both set-ups. */
+    @Test
+    fun testARoundWithAnotherSetupNamesBothInFull() {
+        val m = Measurements(mapOf("W0" to Vec3(95.0, 100.0, 108.0)))
+        fun plan(prev: RoundSetup, cur: RoundSetup): Plan {
+            val st = AutoState()
+            st.rounds = listOf(
+                AutoRound(time = "r0", meas = m, applied = mapOf("gain:R" to 1), setup = prev),
+                AutoRound(time = "r1", meas = m, setup = cur),
+            )
+            return AutoCalibration.planRound(st, hdr = false, points = 20, cms = ColourMenu.HSL)
+        }
+        // The same sentences as the app printed before its texts were resource texts.
+        val a = plan(RoundSetup(source = "iphone", meter = "hl"), RoundSetup(source = "video", meter = "iphone", phone = "Pixel 7"))
+        assertTrue(a.discard)
+        assertEquals(
+            "This round was measured with the pattern video and the iPhone camera (Pixel 7), but the last one used " +
+                "the iPhone showing the patches and the Display Plus HL. Run it again with the iPhone showing the " +
+                "patches and the Display Plus HL so the app can compare like with like. (This round wasn't kept.)",
+            english(a.message),
+        )
+        val b = plan(RoundSetup(phone = "Galaxy S24+"), RoundSetup(phone = "Pixel 7"))
+        assertEquals(
+            "This round was measured with the pattern video and the iPhone camera (Pixel 7), but the last one used " +
+                "the pattern video and the iPhone camera (Galaxy S24+). Run it again with the pattern video and the " +
+                "iPhone camera (Galaxy S24+) so the app can compare like with like. (This round wasn't kept.)",
+            english(b.message),
+        )
     }
 
     @Test

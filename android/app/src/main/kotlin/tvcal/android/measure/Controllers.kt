@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.app.AppModel
 import tvcal.android.storage.FinderData
 import tvcal.android.storage.GuideProgress
@@ -24,6 +26,7 @@ import tvcal.kit.Report
 import tvcal.kit.ShownPatch
 import tvcal.kit.SignalMode
 import tvcal.kit.cfmt
+import tvcal.kit.msg
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -46,7 +49,13 @@ class GuidedController(val app: AppModel, tv: TVRecord, mode: SignalMode) {
     /** Loaded from app.store.guideState(tv, mode); every change is saved. */
     var state: GuideState by mutableStateOf(app.store.guideState(tv, mode))
         private set
-    var message: String? by mutableStateOf(null)
+    /** The message as it was made; [message] shows it in the app's language, also after the language changes. */
+    private var messageMade: String? by mutableStateOf(null)
+    var message: String?
+        get() = messageMade?.let(AppText::text)
+        set(value) {
+            messageMade = value
+        }
     /** The latest Check step result (Analysis.analyse(state.check)); not kept between launches. */
     var checkReport: Report? by mutableStateOf(state.check?.let { Analysis.analyse(it, hdr = mode.isHDR) })
         private set
@@ -148,7 +157,7 @@ class GuidedController(val app: AppModel, tv: TVRecord, mode: SignalMode) {
         val seq = Patterns.quickSequence(hdr = hdr, ids = plan.quickWithColours)
         val meter = app.videoMeter(tv, hdr = hdr, sequence = seq)
         if (meter == null) {
-            message = app.cameraBlocker
+            messageMade = app.cameraBlockerMessage
             return
         }
         val meas = runner.run(meter, seq, checkOrder = true) ?: return
@@ -211,7 +220,7 @@ class GuidedController(val app: AppModel, tv: TVRecord, mode: SignalMode) {
         shown.patch = p
         val meter = app.liveMeter(tv, hdr = hdr, shown = shown)
         if (meter == null) {
-            message = app.cameraBlocker
+            messageMade = app.cameraBlockerMessage
             return
         }
         message = null
@@ -261,7 +270,7 @@ class GuidedController(val app: AppModel, tv: TVRecord, mode: SignalMode) {
         try {
             val meter = app.videoMeter(tv, hdr = hdr, sequence = seq)
             if (meter == null) {
-                message = app.cameraBlocker
+                messageMade = app.cameraBlockerMessage
                 return
             }
             val meas = (runner.run(meter, seq) ?: return).copy(missed = emptyMap())
@@ -271,8 +280,7 @@ class GuidedController(val app: AppModel, tv: TVRecord, mode: SignalMode) {
                 state = state.copy(finder = state.finder.copy(nudged = meas))
                 val map = finderMap
                 if (map.size < 2) {
-                    message = "The nudges didn't show up clearly enough to find the controls. Check the four changes were " +
-                        "made (+10 each), then measure the nudged pass again."
+                    messageMade = msg("nudges_didnt_show_up_clearly")
                 } else {
                     app.store.appendLog(
                         tv,
@@ -367,7 +375,7 @@ object Log {
             out.append("| ${capitalized(c.name)} | ${cfmt(c.de, 2)} | ${cfmt(c.sat, 1, plus = true)}% | ")
             out.append("${cfmt(c.hue, 1, plus = true)}° | ${cfmt(c.lum, 1, plus = true)}% |\n")
         }
-        for (w in rep.warnings) out.append("\nWarning: $w\n")
+        for (w in rep.warnings) out.append("\nWarning: ${AppText.english(w)}\n")
         return out.toString()
     }
 

@@ -90,7 +90,7 @@ class GuidedTests {
             val w = dict(c["out"])
             assertEquals(str(w["kind"]), if (r.kind == LiveAnalysis.Kind.WHITE) "white" else "colour")
             if (r.kind == LiveAnalysis.Kind.WHITE) {
-                assertEquals(str(w["advice"]), r.advice)
+                assertEquals(str(w["advice"]), r.advice?.let(::english))
                 assertClose(r.de, num(w["de"]), 1e-9)
             } else {
                 assertEquals(str(w["name"]), r.name)

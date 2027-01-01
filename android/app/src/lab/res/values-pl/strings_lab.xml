@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">Twój komputer</string>
+    <string name="lab_couldnt_reach_computer">Nie udało się połączyć z komputerem. Sprawdź, czy TV Calibrator jest na nim otwarty i czy oba urządzenia są w tej samej sieci Wi-Fi.</string>
+    <string name="lab_computer_didnt_accept_code">Komputer nie zaakceptował kodu.</string>
+    <string name="lab_bad_address">Ten adres nie wygląda na prawidłowy.</string>
+    <string name="lab_no_answer_computer">Brak odpowiedzi od %1$s:%2$s. Sprawdź zaporę komputera oraz to, czy oba urządzenia są w tej samej sieci Wi-Fi.</string>
+    <string name="net_could_not_connect">Nie udało się połączyć z serwerem.</string>
+    <string name="net_hostname_not_found">Nie znaleziono serwera o podanej nazwie hosta.</string>
+    <string name="lab_computer_instructions">Na komputerze: otwórz TV Calibrator (narzędzie laboratoryjne), włącz Pro tools i użyj „Train phone profiles” na każdym TV (im więcej TV, tym lepszy profil dla ekranów, których jeszcze nie widział). Następnie wyeksportuj profil z Camera profiles i opublikuj go za pomocą build_catalog.py.</string>
+    <string name="lab_camera_section">Aparat</string>
+    <string name="lab_camera_ready">Aparat gotowy</string>
+    <string name="lab_start_camera_first">Najpierw uruchom aparat i zmierz ciemność.</string>
+    <string name="lab_measure_darkness_button">Zmierz ciemność (zasłoń obiektyw)</string>
+    <string name="lab_computer_section">Komputer</string>
+    <string name="lab_paired_with">Sparowano z</string>
+    <string name="lab_connected">Połączono</string>
+    <string name="lab_not_reachable">Nieosiągalny</string>
+    <string name="lab_status">Stan</string>
+    <string name="lab_readings_sent">Wysłane odczyty</string>
+    <string name="lab_forget_computer">Zapomnij ten komputer</string>
+    <string name="lab_computers_nearby">Komputery w pobliżu</string>
+    <string name="looking_for_tv_calibrator_your">Szukanie TV Calibrator w sieci Wi-Fi…</string>
+    <string name="lab_type_address_label">Lub wpisz adres komputera</string>
+    <string name="lab_address_placeholder">np. 10.0.1.67 lub 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">Kod parowania i adres komputera znajdują się w panelu bocznym narzędzia laboratoryjnego w sekcji Phones. Komputer z Windows nie pojawia się w pobliżu: wpisz jego adres.</string>
+    <string name="lab_pair_with">Sparuj z %1$s</string>
+    <string name="lab_code_placeholder">4-cyfrowy kod</string>
+    <string name="lab_pair">Sparuj</string>
+    <string name="lab_pairing">Parowanie…</string>
+    <string name="lab_couldnt_read_file">Nie udało się odczytać tego pliku.</string>
+    <string name="lab_test_profile">Przetestuj profil</string>
+    <string name="lab_import_profile">Zaimportuj plik profilu…</string>
+    <string name="lab_stop_using_imported_profile">Przestań używać zaimportowanego profilu</string>
+    <string name="lab_profile_export_hint">Profil wyeksportowany z narzędzia laboratoryjnego (Camera profiles › Export) przed jego publikacją.</string>
+</resources>

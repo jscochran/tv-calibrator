@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.camera.Camera2Meter
 import tvcal.android.camera.CameraMeter
 import tvcal.android.camera.CameraPreview
@@ -98,6 +100,8 @@ import tvcal.android.ui.theme.signed
 import tvcal.android.ui.theme.tracking
 import tvcal.android.ui.theme.white
 import tvcal.kit.LiveAnalysis
+import tvcal.kit.msg
+import tvcal.kit.parseMsg
 
 // Port of Views/CameraSetupView.swift (camera setup and the live meter) and CameraViewfinder from
 // Camera/CameraXYZMeter.swift. The camera is Camera2Meter on phones with a RAW + manual-sensor back camera;
@@ -183,29 +187,33 @@ fun CameraSetupView(
     val messageTip: CamTip? = run {
         val m = camera.message
         val quiet = listOf(
-            "The camera is off.", "Cover the lens and measure the darkness once.", "Ready to measure.",
-            "Ready. Point the box at the centre of the TV.",
+            CameraMeter.OFF, CameraMeter.COVER, CameraMeter.READY_TO_MEASURE, CameraMeter.READY_POINT,
         )
         if (m.isEmpty() || m in quiet) return@run null
         // "Measuring with the lens covered…" would contradict the screen-down instructions; the button
         // being busy says enough.
-        if (m.startsWith("Measuring")) return@run null
-        CamTip(if (m.endsWith("…")) TipTone.ACTION else TipTone.LIMIT, m)
+        if (m == CameraMeter.MEASURING_DARK) return@run null
+        // (The two progress texts say "…" at the end; a text from the system keeps being judged by its ending.)
+        val progress = m == CameraMeter.STARTING || (parseMsg(m) == null && m.endsWith("…"))
+        CamTip(if (progress) TipTone.ACTION else TipTone.LIMIT, AppText.text(m))
     }
 
     // The steps already done, shown above the next one.
-    val doneSoFar = if (profiles.profile != null) "✓ Profile · ✓ camera locked" else "✓ Camera locked"
+    val doneSoFar = if (profiles.profile != null) AppText.get(R.string.profile_camera_locked) else AppText.get(R.string.camera_locked)
 
     val s = camera.settings
     val lockedText = run {
-        val ap = s.aperture?.let { "aperture f/${fmt(it, 1)}" } ?: "fixed aperture"
-        val size = if (camera.capturedSize.isEmpty()) "" else ", RAW photos ${camera.capturedSize}"
-        "Locked: back main camera, ISO ${(s.iso ?: 0.0).toInt()}, $ap, focus closest$size"
+        val ap = s.aperture?.let { AppText.get(R.string.aperture_f, fmt(it, 1)) } ?: AppText.get(R.string.fixed_aperture)
+        if (camera.capturedSize.isEmpty()) {
+            AppText.get(R.string.locked_back_main_camera_iso, (s.iso ?: 0.0).toInt(), ap)
+        } else {
+            AppText.get(R.string.locked_raw_photos, (s.iso ?: 0.0).toInt(), ap, camera.capturedSize)
+        }
     }
     // One line for the ready summary.
     val lockedSummary = run {
-        val ap = s.aperture?.let { "f/${fmt(it, 1)}" } ?: "fixed aperture"
-        "Settings locked · ISO ${(s.iso ?: 0.0).toInt()} · $ap · focus fixed"
+        val ap = s.aperture?.let { "f/${fmt(it, 1)}" } ?: AppText.get(R.string.fixed_aperture)
+        AppText.get(R.string.settings_locked_iso_focus_fixed, (s.iso ?: 0.0).toInt(), ap)
     }
 
     // "4 setup checks complete" / "2 of 4 setup checks complete".
@@ -213,7 +221,7 @@ fun CameraSetupView(
         val done = listOf(
             profiles.profile != null, camera.running, camera.running && camera.dark != null && !redoDark, testPassed,
         ).count { it }
-        if (done == 4) "4 setup checks complete" else "$done of 4 setup checks complete"
+        if (done == 4) AppText.get(R.string.setup_checks_complete) else AppText.get(R.string.setup_checks_complete_2, done)
     }
 
     CamOnChange(camera.running) { running ->
@@ -227,7 +235,7 @@ fun CameraSetupView(
         app.scope.launch {
             test = null
             camera.measureDark()
-            if (camera.message.startsWith("Ready")) redoDark = false
+            if (camera.message == CameraMeter.READY_TO_MEASURE || camera.message == CameraMeter.READY_POINT) redoDark = false
         }
     }
 
@@ -239,7 +247,7 @@ fun CameraSetupView(
                 val r = meter.read()
                 val xyz = r.xyz
                 if (xyz == null) {
-                    test = TestOutcome.Failed("No reading. Is the TV showing something bright in the box?")
+                    test = TestOutcome.Failed(msg("no_reading_tv_showing_something"))
                     return@launch
                 }
                 val a = LiveAnalysis.of(xyz, hdr = false)
@@ -257,10 +265,10 @@ fun CameraSetupView(
     val startCamera = rememberCameraStarter { app.scope.launch { app.model.startCamera() } }
 
     val darknessActionTitle =
-        if (redoDark || messageTip?.tone == TipTone.LIMIT) "Measure the darkness again" else "Measure the darkness"
+        if (redoDark || messageTip?.tone == TipTone.LIMIT) AppText.get(R.string.measure_darkness_again) else AppText.get(R.string.measure_darkness)
 
     ScreenScaffold(
-        title = "Set up the camera",
+        title = AppText.get(R.string.set_up_camera),
         leading = leading,
         onLeading = onDone,
         bottomBar = {
@@ -268,7 +276,7 @@ fun CameraSetupView(
                 // The pinned main action.
                 when (stage) {
                     SetupStage.START -> PrimaryButton(
-                        "Start the camera",
+                        AppText.get(R.string.start_camera),
                         onClick = startCamera,
                         // As on iPhone: tappable even when the meter isn't available; start() then reports the
                         // problem through camera.message (UnavailableCameraMeter re-sets UNAVAILABLE).
@@ -281,11 +289,11 @@ fun CameraSetupView(
                         enabled = !camera.busy,
                     )
                     SetupStage.PLACEMENT -> PrimaryButton(
-                        "Test reading",
+                        AppText.get(R.string.test_reading),
                         onClick = { runTest() },
                         enabled = camera.ready && !camera.busy && profiles.profile != null,
                     )
-                    SetupStage.READY -> PrimaryButton("Done", onClick = onDone)
+                    SetupStage.READY -> PrimaryButton(AppText.get(R.string.action_done), onClick = onDone)
                 }
             }
         },
@@ -302,7 +310,7 @@ fun CameraSetupView(
                 Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                     CameraViewfinder(camera)
                 }
-                Text("Blurry on purpose: it averages out the TV's pixels", style = Fonts.small.secondary())
+                Text(AppText.get(R.string.blurry_purpose_averages_out_tvs), style = Fonts.small.secondary())
             }
 
             Column(
@@ -315,37 +323,37 @@ fun CameraSetupView(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (profiles.isStandard) {
-                    TipRow(TipTone.LIMIT, "Using the standard profile: readings are approximate.")
+                    TipRow(TipTone.LIMIT, AppText.get(R.string.using_the_standard_profile_readings_are))
                 } else if (profiles.isApproximate) {
-                    TipRow(TipTone.LIMIT, "Using an approximate profile: readings are approximate.")
+                    TipRow(TipTone.LIMIT, AppText.get(R.string.using_approximate_profile_readings))
                 }
                 when (stage) {
                     SetupStage.START -> {
                         // Steps 1 and 2: the camera profile, then starting the camera.
                         if (messageTip != null) TipRow(messageTip.tone, messageTip.text)
-                        StepCard("1 · Camera profile") {
+                        StepCard(AppText.get(R.string.camera_profile)) {
                             val profile = profiles.profile
                             if (profile != null && profiles.isStandard) {
-                                Text("No matching camera profile is installed for this phone.", style = Fonts.bodyBrand.white())
+                                Text(AppText.get(R.string.no_matching_camera_profile_phone), style = Fonts.bodyBrand.white())
                                 Text(
-                                    "The standard profile works for now. Settings checks for a newer one.",
+                                    AppText.get(R.string.the_standard_profile_works_for_now),
                                     style = Fonts.captionBrand.secondary(),
                                 )
                             } else if (profile != null && profiles.isApproximate) {
-                                Text("No matching camera profile is installed for this phone.", style = Fonts.bodyBrand.white())
+                                Text(AppText.get(R.string.no_matching_camera_profile_phone), style = Fonts.bodyBrand.white())
                                 Text(
-                                    "An approximate one made from the camera's own colour data works for now. Settings checks for a newer one.",
+                                    AppText.get(R.string.approximate_works_for_now),
                                     style = Fonts.captionBrand.secondary(),
                                 )
                             } else if (profile != null) {
                                 Text(profiles.summary, style = Fonts.bodyStrong.white())
                             } else {
                                 Text(profiles.summary, style = Fonts.bodyBrand.white())
-                                SecondaryButton("Check again", onClick = { app.scope.launch { profiles.refresh() } })
+                                SecondaryButton(AppText.get(R.string.check_again), onClick = { app.scope.launch { profiles.refresh() } })
                             }
                         }
-                        StepCard("2 · Start camera") {
-                            Text("Exposure and focus stay locked after you start.", style = Fonts.bodyBrand.white())
+                        StepCard(AppText.get(R.string.start_camera_2)) {
+                            Text(AppText.get(R.string.exposure_focus_stay_locked_after), style = Fonts.bodyBrand.white())
                         }
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -353,8 +361,8 @@ fun CameraSetupView(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Next: measure darkness", style = Fonts.bodyBrand.white())
-                                Text("Then place your phone on a stand", style = Fonts.captionBrand.secondary())
+                                Text(AppText.get(R.string.next_measure_darkness), style = Fonts.bodyBrand.white())
+                                Text(AppText.get(R.string.then_place_your_phone_stand), style = Fonts.captionBrand.secondary())
                             }
                             Icon(Symbols.arrowDown, contentDescription = null, tint = Theme.tealBright, modifier = Modifier.size(17.dp))
                         }
@@ -362,38 +370,38 @@ fun CameraSetupView(
                     SetupStage.DARKNESS -> {
                         // Step 3: the sensor's baseline with the lens in total darkness.
                         StepCard(doneSoFar) {
-                            Text("3 · Measure darkness", style = Fonts.cardTitle.tracking(-0.6f).white())
+                            Text(AppText.get(R.string.measure_darkness_2), style = Fonts.cardTitle.tracking(-0.6f).white())
                             DarknessIllustration()
                             Text(
                                 boldMarkdown(
-                                    "This needs **total darkness**: lay the phone screen-up on a table, so the camera is pressed flat against it. A fingertip isn't enough.",
+                                    AppText.get(R.string.needs_total_darkness_lay_phone),
                                 ),
                                 style = Fonts.captionBrand.secondary(),
                             )
                             if (redoDark && !camera.busy) {
-                                LinkButton("Keep the last measurement", onClick = { redoDark = false }, style = Fonts.captionStrong)
+                                LinkButton(AppText.get(R.string.keep_last_measurement), onClick = { redoDark = false }, style = Fonts.captionStrong)
                             }
                         }
                         if (messageTip != null) TipRow(messageTip.tone, messageTip.text)
                     }
                     SetupStage.PLACEMENT -> {
                         // Step 4: the phone on a stand, pointing at the middle of the TV, and a test reading.
-                        Text("4 · Place the phone", style = Fonts.stepTitleStyle)
+                        Text(AppText.get(R.string.place_phone), style = Fonts.stepTitleStyle)
                         PlacementIllustration()
                         Text(
-                            "A hand's length (15–30 cm) from the TV, square to it, level with the centre. The grey patch should fill the yellow box with room to spare.",
+                            AppText.get(R.string.hands_length_cm_from_tv),
                             style = Fonts.bodyBrand.secondary(),
                         )
                         if (messageTip != null) TipRow(messageTip.tone, messageTip.text)
                         when (val t = test) {
                             is TestOutcome.Reading -> {
-                                TipRow(TipTone.OK, "Test reading received")
+                                TipRow(TipTone.OK, AppText.get(R.string.test_reading_received))
                                 if (t.uneven) {
-                                    TipRow(TipTone.LIMIT, "The box isn't evenly lit: move closer so the patch fills it.")
+                                    TipRow(TipTone.LIMIT, AppText.get(R.string.box_isnt_evenly_lit_move))
                                 }
                                 Card {
                                     Text(
-                                        "${fmt(t.luminance, if (t.luminance < 10) 2 else 1)} cd/m²",
+                                        AppText.get(R.string.reading_cd, fmt(t.luminance, if (t.luminance < 10) 2 else 1)),
                                         style = Fonts.bodyStrong.monospacedDigit().white(),
                                     )
                                     Text(
@@ -404,7 +412,7 @@ fun CameraSetupView(
                                     profiles.brightnessNote?.let { Text(it, style = Fonts.captionBrand.secondary()) }
                                 }
                             }
-                            is TestOutcome.Failed -> TipRow(TipTone.LIMIT, t.why)
+                            is TestOutcome.Failed -> TipRow(TipTone.LIMIT, AppText.text(t.why))
                             null -> Unit
                         }
                     }
@@ -412,11 +420,11 @@ fun CameraSetupView(
                         // Everything done: the green summary.
                         Card {
                             Text(doneSoFar, style = Fonts.small.copy(color = Theme.green))
-                            Text("✓ Darkness measured", style = Fonts.bodyBrand.copy(color = Theme.green))
-                            Text("✓ Phone placement checked", style = Fonts.bodyBrand.copy(color = Theme.green))
+                            Text(AppText.get(R.string.darkness_measured), style = Fonts.bodyBrand.copy(color = Theme.green))
+                            Text(AppText.get(R.string.phone_placement_checked), style = Fonts.bodyBrand.copy(color = Theme.green))
                             Text(lockedSummary, style = Fonts.captionBrand.secondary())
                         }
-                        TipRow(TipTone.OK, "Ready to measure. Keep the phone still.")
+                        TipRow(TipTone.OK, AppText.get(R.string.ready_measure_keep_phone_still))
                     }
                 }
 
@@ -433,12 +441,12 @@ fun CameraSetupView(
                                     indication = null,
                                     role = Role.Button,
                                 ) { showLog = !showLog }
-                                .semantics { stateDescription = if (showLog) "Shown" else "Hidden" },
+                                .semantics { stateDescription = if (showLog) AppText.get(R.string.shown) else AppText.get(R.string.hidden) },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Camera log", style = Fonts.bodyBrand.white())
+                                Text(AppText.get(R.string.camera_log), style = Fonts.bodyBrand.white())
                                 Text(checksText, style = Fonts.captionBrand.secondary())
                             }
                             Icon(
@@ -456,7 +464,7 @@ fun CameraSetupView(
                                     Column {
                                         if (camera.dark != null && stage != SetupStage.DARKNESS) {
                                             LinkButton(
-                                                "Measure the darkness again",
+                                                AppText.get(R.string.measure_darkness_again),
                                                 onClick = {
                                                     test = null
                                                     redoDark = true
@@ -467,14 +475,14 @@ fun CameraSetupView(
                                         }
                                         if (stage == SetupStage.READY) {
                                             LinkButton(
-                                                "Test again",
+                                                AppText.get(R.string.test_again),
                                                 onClick = { test = null },
                                                 style = Fonts.captionStrong,
                                                 enabled = !camera.busy,
                                             )
                                         }
                                         LinkButton(
-                                            "Stop the camera",
+                                            AppText.get(R.string.stop_camera),
                                             onClick = { camera.stop() },
                                             style = Fonts.captionStrong,
                                             enabled = !camera.busy,
@@ -490,13 +498,14 @@ fun CameraSetupView(
                                     // Android: the camera's log, its last 200 lines (not just the 40 shown), for bug
                                     // reports. Repeated lines are collapsed (CameraLog), so the setup lines stay in.
                                     LinkButton(
-                                        "Share the log",
+                                        AppText.get(R.string.share_log),
                                         onClick = {
-                                            val header = "Camera log · ${profiles.model} · ${profiles.profileLabel}"
+                                            // The shared log is English, like its lines (as anyone reading a bug report expects).
+                                            val header = "Camera log · ${profiles.model} · ${AppText.english(profiles.profileLabelMessage)}"
                                             shareText(
                                                 context,
                                                 (listOf(header) + camera.logLines).joinToString("\n"),
-                                                title = "Camera log",
+                                                title = AppText.get(R.string.camera_log),
                                             )
                                         },
                                         style = Fonts.captionStrong,
@@ -530,7 +539,7 @@ private fun DarknessIllustration() {
             .clip(RoundedCornerShape(18.dp))
             .background(Theme.surface)
             .clearAndSetSemantics {
-                contentDescription = "The phone lying screen-up on a table, its back camera pressed flat against it"
+                contentDescription = AppText.get(R.string.phone_lying_screen_up_table)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -554,7 +563,7 @@ private fun DarknessIllustration() {
                 .height(2.dp)
                 .background(Theme.tealBright),
         )
-        Text("Screen facing up", style = Fonts.tiny.secondary(), modifier = Modifier.padding(top = 5.dp))
+        Text(AppText.get(R.string.screen_facing_up), style = Fonts.tiny.secondary(), modifier = Modifier.padding(top = 5.dp))
     }
 }
 
@@ -570,7 +579,7 @@ private fun PlacementIllustration() {
             .background(Theme.surface)
             .clearAndSetSemantics {
                 contentDescription =
-                    "The phone on a stand, 15 to 30 centimetres from the TV, facing the middle of the screen"
+                    AppText.get(R.string.phone_stand_centimetres_from_tv)
             },
     ) {
         val oxDp = (maxWidth - 353.dp) / 2
@@ -612,7 +621,7 @@ private fun PlacementIllustration() {
             drawLine(Theme.tealBright, Offset(x, d(166f)), Offset(ox + d(307f), d(176f)), strokeWidth = stroke, cap = StrokeCap.Round)
         }
         Text(
-            "15–30 cm · facing the centre",
+            AppText.get(R.string.cm_facing_centre),
             style = Fonts.tiny.secondary(),
             maxLines = 1,
             softWrap = false,
@@ -633,8 +642,8 @@ fun CameraViewfinder(camera: CameraMeter, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(14.dp))
             .background(Theme.previewFill)
             .clearAndSetSemantics {
-                contentDescription = if (camera.running) "Camera view with the measuring box in the middle"
-                else "Camera off. The measuring box is in the middle"
+                contentDescription = if (camera.running) AppText.get(R.string.camera_view_with_measuring_box)
+                else AppText.get(R.string.camera_off_measuring_box_middle)
             },
     ) {
         // The live picture (Camera2Meter only), under the measuring box.
@@ -677,14 +686,14 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
     LaunchedEffect(hdr) { start() }
     DisposableEffect(Unit) { onDispose { meter.stop() } }
 
-    ScreenScaffold(title = "Live meter", onLeading = onBack) {
+    ScreenScaffold(title = AppText.get(R.string.live_meter), onLeading = onBack) {
         ScreenColumn(spacing = 10.dp) {
             SdrHdrPicker(hdr = hdr, onChange = { hdr = it }, modifier = Modifier.padding(bottom = 2.dp))
 
             val blocker = app.model.cameraBlocker
             if (blocker != null) {
                 TipRow(TipTone.LIMIT, blocker)
-                LinkButton("Set up the camera", onClick = onOpenCamera)
+                LinkButton(AppText.get(R.string.set_up_camera), onClick = onOpenCamera)
             }
             val e = meter.error
             if (e != null) TipRow(TipTone.LIMIT, e)
@@ -695,7 +704,7 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
                 val t = a.tuv
                 if (a.kind == LiveAnalysis.Kind.WHITE && bal != null) {
                     val onTarget = (a.de ?: 9.0) < 1
-                    Eyebrow("Live · greyscale")
+                    Eyebrow(AppText.get(R.string.live_greyscale))
                     LiveReadingBlock(a)
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 110.dp),
@@ -704,23 +713,23 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
                     ) {
                         WhiteTarget(uv = a.uv, d65 = a.d65uv, ok = onTarget, modifier = Modifier.size(110.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("White point", style = Fonts.bodyStrong.white())
+                            Text(AppText.get(R.string.white_point), style = Fonts.bodyStrong.white())
                             Text(
-                                "D65 target · dE ${fmt(a.de, 2)}",
+                                AppText.get(R.string.d65_target_de, fmt(a.de, 2)),
                                 style = Fonts.captionBrand.monospacedDigit()
                                     .copy(color = if (onTarget) Theme.green else Theme.textSecondary),
                             )
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        BalanceBar(label = "Red", value = bal.x - 1, colour = Theme.red)
-                        BalanceBar(label = "Green", value = bal.y - 1, colour = Theme.green)
-                        BalanceBar(label = "Blue", value = bal.z - 1, colour = Theme.blue)
+                        BalanceBar(label = AppText.get(R.string.colour_red), value = bal.x - 1, colour = Theme.red)
+                        BalanceBar(label = AppText.get(R.string.colour_green), value = bal.y - 1, colour = Theme.green)
+                        BalanceBar(label = AppText.get(R.string.colour_blue), value = bal.z - 1, colour = Theme.blue)
                     }
                     val adv = a.advice
-                    if (adv != null) TipRow(if (onTarget) TipTone.OK else TipTone.ACTION, adv)
+                    if (adv != null) TipRow(if (onTarget) TipTone.OK else TipTone.ACTION, AppText.text(adv))
                 } else if (name != null && t != null) {
-                    Eyebrow("Live · colour · ${camCap(name)}")
+                    Eyebrow(AppText.get(R.string.live_colour, camCap(name)))
                     LiveReadingBlock(a)
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         GamutChart(
@@ -731,8 +740,8 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
                     }
                     Card {
                         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            LiveFigure("Hue", "${signed(a.hue)}°", Modifier.weight(1f))
-                            LiveFigure("Saturation", "${signed(a.sat)}%", Modifier.weight(1f))
+                            LiveFigure(AppText.get(R.string.hue), "${signed(a.hue)}°", Modifier.weight(1f))
+                            LiveFigure(AppText.get(R.string.saturation), "${signed(a.sat)}%", Modifier.weight(1f))
                         }
                     }
                 } else {
@@ -745,11 +754,11 @@ fun LiveMeterView(onBack: () -> Unit, onOpenCamera: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = Theme.textSecondary, strokeWidth = 2.dp)
-                    Text("Reading…", style = Fonts.bodyBrand.secondary())
+                    Text(AppText.get(R.string.reading), style = Fonts.bodyBrand.secondary())
                 }
             }
             Text(
-                "Point the measuring box at a solid patch. Readings stay on this phone.",
+                AppText.get(R.string.point_measuring_box_at_solid),
                 style = Fonts.small.secondary(),
             )
             // Android: the standard and approximate profiles only estimate cd/m².
@@ -785,8 +794,8 @@ private fun SdrHdrPicker(hdr: Boolean, onChange: (Boolean) -> Unit, modifier: Mo
                         role = Role.Tab,
                     ) { onChange(value) }
                     .semantics {
-                        contentDescription = "Targets, $label"
-                        stateDescription = if (selected) "Selected" else "Not selected"
+                        contentDescription = AppText.get(R.string.a11y_targets_mode, label)
+                        stateDescription = if (selected) AppText.get(R.string.a11y_selected) else AppText.get(R.string.a11y_not_selected)
                     },
                 contentAlignment = Alignment.Center,
             ) {

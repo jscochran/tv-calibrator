@@ -50,8 +50,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.storage.PanelType
+import tvcal.android.ui.screens.ColourWords
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.TVCalTheme
@@ -157,8 +161,8 @@ object ScoreTile {
     fun word(de: Double?, kind: Kind = Kind.GREY): String {
         if (de == null || !de.isFinite()) return "–"
         val b = bands(kind)
-        return if (de < b[0]) "Perfect" else if (de < b[1]) "Excellent" else if (de < b[2]) "Very good"
-        else if (de < b[3]) "Good" else "Noticeably off"
+        return if (de < b[0]) AppText.get(R.string.perfect) else if (de < b[1]) AppText.get(R.string.excellent) else if (de < b[2]) AppText.get(R.string.very_good)
+        else if (de < b[3]) AppText.get(R.string.good) else AppText.get(R.string.noticeably_off)
     }
 
     /** Green up to Excellent (greys) / Very good (colours), white for Good, Theme.limit beyond. */
@@ -194,7 +198,7 @@ fun ScoreTile(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(label, Modifier.alignByBaseline().weight(1f), style = Fonts.captionBrand.secondary())
                 if (hasWas) {
-                    Text("was " + fmt(was, digits), Modifier.alignByBaseline(), style = Fonts.small.secondary())
+                    Text(AppText.get(R.string.was_value, fmt(was, digits)), Modifier.alignByBaseline(), style = Fonts.small.secondary())
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -205,14 +209,14 @@ fun ScoreTile(
                     Modifier.alignByBaseline().weight(1f, fill = false),
                 )
                 if (hasValue) {
-                    Text("${fmt(value, digits)} dE", Modifier.alignByBaseline(), style = Fonts.callout14.secondary())
+                    Text(AppText.get(R.string.de_now, fmt(value, digits)), Modifier.alignByBaseline(), style = Fonts.callout14.secondary())
                 }
             }
         } else {
             // numberContent
             val parts = buildList {
                 if (caption != null) add(caption)
-                if (hasWas) add("was " + fmt(was, digits) + unit)
+                if (hasWas) add(AppText.get(R.string.was_value, fmt(was, digits) + unit))
             }
             val detail = parts.joinToString(" · ")
             Text(label, style = Fonts.captionBrand.secondary())
@@ -259,7 +263,7 @@ fun BalanceBar(
     val onTarget = v != null && abs(v) <= tolerance
     val reading = valueText ?: if (v == null) "–" else typographicMinus(signed(v * 100, 1) + "%")
     val fg = if (onTarget) Theme.green else Color.White
-    val description = "$label: $reading" + if (onTarget) ", on target" else ""
+    val description = if (onTarget) AppText.get(R.string.on_target, label, reading) else "$label: $reading"
     Column(
         modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -318,11 +322,11 @@ fun BalanceBar(
 @Composable
 fun BalanceScaleLabels(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clearAndSetSemantics {}) {
-        Text("Too little", style = Fonts.tiny.secondary())
+        Text(AppText.get(R.string.too_little), style = Fonts.tiny.secondary())
         Box(Modifier.weight(1f))
-        Text("On target", style = Fonts.tiny.copy(color = Theme.green))
+        Text(AppText.get(R.string.target), style = Fonts.tiny.copy(color = Theme.green))
         Box(Modifier.weight(1f))
-        Text("Too much", style = Fonts.tiny.secondary())
+        Text(AppText.get(R.string.too_much), style = Fonts.tiny.secondary())
     }
 }
 
@@ -397,7 +401,7 @@ fun WhiteTarget(
     modifier: Modifier = Modifier,
     was: Point2? = null,
 ) {
-    val description = if (ok) "White is on target" else "White is off target"
+    val description = if (ok) AppText.get(R.string.white_target) else AppText.get(R.string.white_off_target)
     Box(modifier.aspectRatio(1f).clearAndSetSemantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxSize()) {
             val u = density
@@ -514,9 +518,18 @@ object GamutChart {
         rep.colours.map { Dot(id = it.name, uv = ColourMath.upvp(it.xy), target = ColourMath.upvp(it.txy), de = it.de) }
 }
 
-/** Swift `String.capitalized` for the colour ids ("RED" -> "Red"). */
-private fun capitalizedWords(s: String): String =
-    s.split(" ").joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercaseChar() } }
+/** What the colour chart says aloud: with one colour, its name (the TV's word in [names]' form, or the app's own where there is no TV). */
+internal fun gamutSummary(dots: List<GamutChart.Dot>, names: MenuLanguage?): String = when {
+    dots.isEmpty() -> AppText.get(R.string.colour_chart)
+    dots.size == 1 -> {
+        val d = dots.first()
+        AppText.get(
+            if (d.onTarget) R.string.colour_chart_on_target else R.string.colour_chart_off_target,
+            names?.let { AppText.makerColour(it, d.id)?.shown } ?: ColourWords.name(d.id),
+        )
+    }
+    else -> AppText.get(R.string.colour_chart_colours_target, dots.count { it.onTarget }, dots.size)
+}
 
 /**
  * The colours in CIE 1976 u'v' over the Rec.709 (SDR) or P3 (HDR) triangle: rings are targets, dots the
@@ -530,19 +543,17 @@ fun GamutChart(
     modifier: Modifier = Modifier,
     highlight: String? = null,
     before: List<GamutChart.Dot> = emptyList(),
+    /**
+     * The form of the TV's own word for the colour when the chart is spoken (one colour), for a chart that belongs to a TV;
+     * null where there is no TV (the camera set-up), which speaks the app's own colour word.
+     */
+    names: MenuLanguage? = null,
 ) {
     val measurer = rememberTextMeasurer()
     val active = highlight ?: if (dots.size == 1) dots.first().id else null
-    val summary = when {
-        dots.isEmpty() -> "Colour chart"
-        dots.size == 1 -> {
-            val d = dots.first()
-            "Colour chart: ${capitalizedWords(d.id)} is ${if (d.onTarget) "on target" else "off target"}"
-        }
-        else -> "Colour chart: ${dots.count { it.onTarget }} of ${dots.size} colours on target"
-    }
+    val summary = gamutSummary(dots, names)
     val labelStyle = Fonts.micro.secondary()
-    val gamutLabel = if (hdr) "P3 (HDR)" else "Rec. 709 (SDR)"
+    val gamutLabel = if (hdr) AppText.get(R.string.p3_hdr) else AppText.get(R.string.rec_sdr)
     Canvas(modifier.aspectRatio(1.4f).clearAndSetSemantics { contentDescription = summary }) {
         val u = density
         val w = size.width
@@ -740,7 +751,7 @@ fun GreyBalanceChart(
         modifier
             .fillMaxWidth()
             .height(160.dp)
-            .clearAndSetSemantics { contentDescription = "Greyscale chart: red, green and blue against the target line" },
+            .clearAndSetSemantics { contentDescription = AppText.get(R.string.greyscale_chart_red_green_blue) },
     ) {
         val u = density
         val w = size.width
@@ -778,13 +789,13 @@ fun GreyBalanceChart(
 fun ResultScores(report: Report, hdr: Boolean, modifier: Modifier = Modifier, before: Report? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScoreTile(
-            label = "Greyscale",
+            label = AppText.get(R.string.greyscale),
             value = Analysis.greyAverage(report, hdr),
             was = before?.let { Analysis.greyAverage(it, hdr) },
         )
         if (report.colours.isNotEmpty()) {
             ScoreTile(
-                label = "Colours",
+                label = AppText.get(R.string.colours),
                 value = Analysis.colourAverage(report),
                 was = before?.let { b -> if (b.colours.isEmpty()) null else Analysis.colourAverage(b) },
                 kind = ScoreTile.Kind.COLOUR,
@@ -793,11 +804,11 @@ fun ResultScores(report: Report, hdr: Boolean, modifier: Modifier = Modifier, be
         // HDR brightness isn't scored: no step adjusts it, and TVs differ in how bright they show HDR.
         if (!hdr) {
             ScoreTile(
-                label = "Gamma",
+                label = AppText.get(R.string.gamma),
                 value = Analysis.gamma(report),
                 was = before?.let { Analysis.gamma(it) },
                 digits = 2,
-                caption = "target 2.40",
+                caption = AppText.get(R.string.target_2),
             )
         }
     }
@@ -810,7 +821,7 @@ fun ResultScores(report: Report, hdr: Boolean, modifier: Modifier = Modifier, be
 @Composable
 fun ResultWarnings(warnings: List<String>, modifier: Modifier = Modifier) {
     for (w in warnings) {
-        Text(w, modifier.fillMaxWidth(), style = Fonts.small.copy(color = Theme.limit))
+        Text(AppText.text(w), modifier.fillMaxWidth(), style = Fonts.small.copy(color = Theme.limit))
     }
 }
 
@@ -827,14 +838,14 @@ fun ResultCharts(
         val lv = report.greys.filter { hdr || it.level >= 0.099 }.map { it.level * 100 }
         val lo = lv.minOrNull()
         val hi = lv.maxOrNull()
-        if (lo == null || hi == null) "Greyscale"
-        else "Greyscale · ${swiftRounded(lo).toInt()}–${swiftRounded(hi).toInt()}%"
+        if (lo == null || hi == null) AppText.get(R.string.greyscale)
+        else AppText.get(R.string.greyscale_2, swiftRounded(lo).toInt(), swiftRounded(hi).toInt())
     }
     val colourTitle = run {
         val total = report.colours.size
         val ok = report.colours.count { it.de < 3 }
-        if (ok == total) (if (total == 6) "Colours · all six on target" else "Colours · all on target")
-        else "Colours · $ok of $total on target"
+        if (ok == total) (if (total == 6) AppText.get(R.string.colours_all_six_target) else AppText.get(R.string.colours_all_target))
+        else AppText.get(R.string.colours_target, ok, total)
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (report.greys.isNotEmpty()) {
@@ -842,7 +853,7 @@ fun ResultCharts(
                 Text(greyTitle, style = Fonts.bodyStrong.white())
                 GreyBalanceChart(report = report, hdr = hdr, before = before)
                 Text(
-                    if (before != null) "Before faded · after solid · flat target line" else "Flat line is the target",
+                    if (before != null) AppText.get(R.string.before_faded_after_solid_flat) else AppText.get(R.string.flat_line_target),
                     style = Fonts.small.secondary(),
                 )
             }
@@ -859,7 +870,7 @@ fun ResultCharts(
                     )
                 }
                 Text(
-                    if (before != null) "Rings: target · hollow: before · dots: after" else "Rings: target · dots: your TV",
+                    if (before != null) AppText.get(R.string.rings_target_hollow_before_dots) else AppText.get(R.string.rings_target_dots_your_tv),
                     style = Fonts.small.secondary(),
                 )
             }
@@ -869,8 +880,7 @@ fun ResultCharts(
 
 object ReportSummary {
     /** The dE explanation under the score tiles. */
-    const val deExplainer =
-        "How far off (dE): under 1 is perfect. Greys under 2 and colours under 3 are excellent; TVs rarely match every colour exactly."
+    val deExplainer: String get() = AppText.get(R.string.how_far_off_de_under)
 }
 
 /**
@@ -1006,8 +1016,8 @@ private fun BalanceBarPreview() {
             BalanceBar("Red", -0.028, Theme.red)
             BalanceBar("Blue", 0.006, Theme.blue)
             BalanceScaleLabels()
-            ScoreTile("Greyscale", 1.4, was = 4.8)
-            ScoreTile("Gamma", 2.41, was = 2.18, digits = 2, caption = "target 2.40")
+            ScoreTile(AppText.get(R.string.greyscale), 1.4, was = 4.8)
+            ScoreTile(AppText.get(R.string.gamma), 2.41, was = 2.18, digits = 2, caption = AppText.get(R.string.target_2))
         }
     }
 }

@@ -48,6 +48,7 @@ class TVCalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        AppText.attach(this)
     }
 
     /** An asset's bytes, or null if it's missing. */

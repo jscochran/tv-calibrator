@@ -10,6 +10,7 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import tvcal.android.AppText
 import tvcal.android.camera.ApproximateResult
 import tvcal.android.camera.ApproximateSource
 import tvcal.android.storage.PanelType
@@ -175,8 +176,8 @@ class ProfileServiceTest {
         val s = service(http = http)
         s.refresh()
         assertEquals(
-            ProfileService.Status.Offline("The profile server needs a newer version of the app. Update TV Calibrator."),
-            s.status,
+            "The profile server needs a newer version of the app. Update TV Calibrator.",
+            AppText.text((s.status as ProfileService.Status.Offline).why),
         )
         assertNull(s.catalog)
         assertNull(s.lastChecked)
@@ -253,8 +254,8 @@ class ProfileServiceTest {
         assertNull(none.profile)
         val st = none.status
         assertTrue(st is ProfileService.Status.Offline)
-        assertTrue((st as ProfileService.Status.Offline).why.startsWith("Couldn't reach the profile server: "))
-        assertEquals(st.why, none.summary)
+        assertTrue(AppText.text((st as ProfileService.Status.Offline).why).startsWith("Couldn't reach the profile server: "))
+        assertEquals(AppText.text(st.why), none.summary)
         assertFalse(File(dir(), "current.json").exists())
 
         val withStd = service(BuiltInProfiles(standard = "apple/std", profiles = listOf(prof(model = "apple/std"))), http = http)
@@ -288,24 +289,22 @@ class ProfileServiceTest {
         val s = service(http = down)
         s.refresh()
         assertEquals(
-            ProfileService.Status.Offline("Couldn't reach the profile server: The Internet connection appears to be offline."),
-            s.status,
+            "Couldn't reach the profile server: The Internet connection appears to be offline.",
+            AppText.text((s.status as ProfileService.Status.Offline).why),
         )
 
         val notFound = service(http = FakeHttp(emptyMap()))
         notFound.refresh()
         assertEquals(
-            ProfileService.Status.Offline("Couldn't reach the profile server: The server returned a bad response."),
-            notFound.status,
+            "Couldn't reach the profile server: The server returned a bad response.",
+            AppText.text((notFound.status as ProfileService.Status.Offline).why),
         )
 
         val garbage = service(http = FakeHttp(mapOf("${server}index.json" to ok("<html>".toByteArray()))))
         garbage.refresh()
         assertEquals(
-            ProfileService.Status.Offline(
-                "Couldn't reach the profile server: The data couldn't be read because it isn't in the correct format."
-            ),
-            garbage.status,
+            "Couldn't reach the profile server: The data couldn't be read because it isn't in the correct format.",
+            AppText.text((garbage.status as ProfileService.Status.Offline).why),
         )
 
         val other = service(BuiltInProfiles(profiles = listOf(prof())), http = ServiceHttp { throw IOException("boom") })
@@ -680,7 +679,7 @@ class ProfileServiceTest {
         offline.refresh()
         val st = offline.status
         assertTrue(st is ProfileService.Status.Offline)
-        assertEquals((st as ProfileService.Status.Offline).why, offline.summary)
+        assertEquals(AppText.text((st as ProfileService.Status.Offline).why), offline.summary)
     }
 
     @Test fun reloadNeverMovesASettledStatusBackToChecking() = runTest {

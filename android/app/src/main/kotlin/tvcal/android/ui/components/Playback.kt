@@ -44,7 +44,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
 import tvcal.android.LocalApp
+import tvcal.android.R
 import tvcal.android.measure.SweepRunner
 import tvcal.android.profiles.onYouTube
 import tvcal.android.ui.theme.Fonts
@@ -92,8 +94,8 @@ fun PlayFileCard(
 ) {
     val links = LocalApp.current.links.links
     val context = LocalContext.current
-    val sourceLabel = if (mode.onYouTube) "YouTube" else "USB file"
-    val playLabel = if (fromStart) "Play on the TV, from the start" else "Play on the TV"
+    val sourceLabel = if (mode.onYouTube) AppText.get(R.string.youtube) else AppText.get(R.string.usb_file)
+    val playLabel = if (fromStart) AppText.get(R.string.play_tv_from_start) else AppText.get(R.string.play_tv)
 
     if (compact) {
         Column(
@@ -110,7 +112,7 @@ fun PlayFileCard(
                             .clip(RoundedCornerShape(2.dp))
                             .background(patchColour(patch.kind, patch.id, patch.level)),
                     )
-                    Text(patchLabel(patch.name), style = Fonts.tiny.secondary())
+                    Text(patchText(patch.name), style = Fonts.tiny.secondary())
                 }
             }
         }
@@ -140,7 +142,7 @@ fun PlayFileCard(
             if (linked) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (mode.onYouTube) "Open on YouTube" else "Get the USB file",
+                        if (mode.onYouTube) AppText.get(R.string.open_youtube) else AppText.get(R.string.get_usb_file),
                         style = Fonts.small.copy(color = Theme.tealBright),
                     )
                     Icon(
@@ -151,7 +153,7 @@ fun PlayFileCard(
                     )
                 }
             } else {
-                Text(if (mode.onYouTube) "YouTube · on your TV" else "USB file", style = Fonts.small.secondary())
+                Text(if (mode.onYouTube) AppText.get(R.string.youtube_your_tv) else AppText.get(R.string.usb_file), style = Fonts.small.secondary())
             }
         }
     }
@@ -183,7 +185,7 @@ fun MeasuringCard(
             else -> {}
         }
         if (showsCancel && runner.running) {
-            SecondaryButton("Cancel", onClick = { runner.cancel() })
+            SecondaryButton(AppText.get(R.string.action_cancel), onClick = { runner.cancel() })
         }
     }
 }
@@ -194,7 +196,7 @@ fun MeasuringCard(
 @Composable
 private fun WaitingContent(runner: SweepRunner, file: String, mode: SignalMode, showsTitle: Boolean, approximate: Boolean) {
     if (showsTitle) {
-        Text("Start the video on the TV", style = Fonts.stepTitleStyle)
+        Text(AppText.get(R.string.start_video_tv), style = Fonts.stepTitleStyle)
     }
     Card(spacing = 12.dp, hero = true) {
         // Swift .symbolEffect(.pulse, options: .repeating)
@@ -214,7 +216,7 @@ private fun WaitingContent(runner: SweepRunner, file: String, mode: SignalMode, 
             )
         }
         Text(
-            "Waiting for its flashes…",
+            AppText.get(R.string.waiting_for_flashes),
             Modifier.fillMaxWidth(),
             style = Fonts.bodyStrong.white(),
             textAlign = TextAlign.Center,
@@ -228,8 +230,8 @@ private fun WaitingContent(runner: SweepRunner, file: String, mode: SignalMode, 
     }
     WaitingFileCard(file, mode)
     Text(
-        if (mode.onYouTube) "Its title starts with ${mode.packPrefix}. Ads are fine: the app keeps waiting."
-        else "Its file name starts with ${mode.packPrefix}.",
+        if (mode.onYouTube) AppText.get(R.string.title_starts_with_ads_are, mode.packPrefix)
+        else AppText.get(R.string.file_name_starts_with, mode.packPrefix),
         style = Fonts.captionBrand.secondary(),
     )
 }
@@ -246,7 +248,7 @@ private fun MeasuringContent(runner: SweepRunner, mode: SignalMode, showsTitle: 
         patchColour(p.kind, p.id, Patterns.patch(hdr = mode.isHDR, id = p.id)?.level)
 
     if (showsTitle) {
-        Text(current?.let { "Measuring ${patchLabel(it.name)}" } ?: "Measuring…", style = Fonts.stepTitleStyle)
+        Text(current?.let { AppText.get(R.string.measuring_2, patchText(it.name)) } ?: AppText.get(R.string.measuring_3), style = Fonts.stepTitleStyle)
     }
     Card(spacing = 12.dp, hero = true) {
         val swatch by animateColorAsState(current?.let { colourFor(it) } ?: Theme.card, tween(300), label = "patch")
@@ -259,14 +261,14 @@ private fun MeasuringContent(runner: SweepRunner, mode: SignalMode, showsTitle: 
             )
         }
         Text(
-            "$doneCount of ${patches.size} patches",
+            AppText.get(R.string.patches, doneCount, patches.size),
             Modifier.fillMaxWidth(),
             style = Fonts.brand(19f, FontWeight.SemiBold).monospacedDigit().white(),
             textAlign = TextAlign.Center,
         )
     }
     Card(spacing = 16.dp) {
-        val stripLabel = "$doneCount of ${patches.size} patches measured"
+        val stripLabel = AppText.get(R.string.patches_measured, doneCount, patches.size)
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = stripLabel },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -289,7 +291,7 @@ private fun MeasuringContent(runner: SweepRunner, mode: SignalMode, showsTitle: 
         CameraSeesText(runner.latestY, approximate)
         CameraProblemText(runner.cameraProblem)
     }
-    Text("Keep the TV menu closed and the phone still.", style = Fonts.captionBrand.secondary())
+    Text(AppText.get(R.string.keep_tv_menu_closed_phone), style = Fonts.captionBrand.secondary())
 }
 
 /** "Camera sees 42.1 cd/m²" (2 decimals under 10), "Camera sees about 42.1 cd/m²" when [approximate]. */
@@ -300,11 +302,15 @@ private fun CameraSeesText(
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
 ) {
-    val reading = "${fmt(latest, if ((latest ?: 0.0) < 10) 2 else 1)} cd/m²"
+    val reading = AppText.get(R.string.reading_cd, fmt(latest, if ((latest ?: 0.0) < 10) 2 else 1))
     Text(
         buildAnnotatedString {
-            append(if (approximate) "Camera sees about " else "Camera sees ")
+            // The sentence has the reading in it, in the language's own place: the reading is set bold there.
+            val sentence = AppText.get(if (approximate) R.string.camera_sees_about else R.string.camera_sees, "\uFFFC")
+            val at = sentence.indexOf('\uFFFC')
+            append(sentence.substring(0, at))
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White)) { append(reading) }
+            append(sentence.substring(at + 1))
         },
         modifier,
         style = Fonts.captionBrand.secondary(),
@@ -323,7 +329,7 @@ private fun CameraProblemText(problem: String?) {
             tint = Theme.limit,
             modifier = Modifier.size(16.dp),
         )
-        Text(problem, Modifier.weight(1f), style = Fonts.captionBrand.copy(color = Theme.limit))
+        Text(AppText.text(problem), Modifier.weight(1f), style = Fonts.captionBrand.copy(color = Theme.limit))
     }
 }
 
@@ -342,7 +348,7 @@ private fun WaitingFileCard(file: String, mode: SignalMode) {
             ModeBadge(mode)
             Box(Modifier.weight(1f))
             Text(
-                if (mode.onYouTube) "YouTube · on your TV" else "USB file",
+                if (mode.onYouTube) AppText.get(R.string.youtube_your_tv) else AppText.get(R.string.usb_file),
                 style = Fonts.small.secondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -361,6 +367,39 @@ internal fun patchColour(kind: PatchKind, id: String, level: Double?): Color {
 
 /** "100% WHITE" -> "100% white", "PQ 50% GREY (92 nits)" -> "50% grey (92 nits)". */
 internal fun patchLabel(name: String): String = name.replace("PQ ", "").lowercase()
+
+/**
+ * [patchLabel] in the app's language: one text for each shape of name Patterns makes ("50% GREY",
+ * "PQ 50% GREY (92 nits)", "100% WHITE", "100 nit WHITE (drift check)", "WHITE", "RED 75%", "P3 RED"), with the
+ * colour's name in the language. In English each is [patchLabel] to the byte.
+ */
+internal fun patchText(name: String): String {
+    fun colour(id: String): Int? = when (id) {
+        "RED" -> R.string.patch_red
+        "GREEN" -> R.string.patch_green
+        "BLUE" -> R.string.patch_blue
+        "CYAN" -> R.string.patch_cyan
+        "MAGENTA" -> R.string.patch_magenta
+        "YELLOW" -> R.string.patch_yellow
+        else -> null
+    }
+    PATCH_GREY.matchEntire(name)?.let { return AppText.get(R.string.fine_grey_name_pct, it.groupValues[1]) }
+    PATCH_GREY_NITS.matchEntire(name)?.let { return AppText.get(R.string.patch_grey_nits, it.groupValues[1], it.groupValues[2]) }
+    PATCH_WHITE.matchEntire(name)?.let {
+        val level = it.groupValues[1].lowercase()
+        return if (it.groupValues[2].isEmpty()) AppText.get(R.string.patch_white, level) else AppText.get(R.string.patch_white_drift, level)
+    }
+    if (name == "WHITE") return AppText.get(R.string.patch_white_alone)
+    PATCH_COLOUR.matchEntire(name)?.let { m -> colour(m.groupValues[1])?.let { return AppText.get(R.string.patch_colour_75, AppText.get(it)) } }
+    PATCH_P3.matchEntire(name)?.let { m -> colour(m.groupValues[1])?.let { return AppText.get(R.string.patch_p3, AppText.get(it)) } }
+    return patchLabel(name)
+}
+
+private val PATCH_GREY = Regex("""(\d+(?:\.\d+)?%) GREY""")
+private val PATCH_GREY_NITS = Regex("""PQ (\d+(?:\.\d+)?%) GREY \((\d+) nits\)""")
+private val PATCH_WHITE = Regex("""(100%|100 nit) WHITE( \(drift check\))?""")
+private val PATCH_COLOUR = Regex("""([A-Z]+) 75%""")
+private val PATCH_P3 = Regex("""P3 ([A-Z]+)""")
 
 /** The camera's recent brightness readings, as a line (log10 scale, at least 0.5 decades tall). */
 @Composable

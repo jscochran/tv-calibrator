@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.kit.SignalMode
 import java.io.File
 import java.net.URI
@@ -117,7 +119,7 @@ val SignalMode.onYouTube: Boolean get() = this == SignalMode.SDR || this == Sign
 
 /** Where a pattern file comes from, in words. */
 val SignalMode.patternSource: String
-    get() = if (onYouTube) "in the $label playlist on YouTube" else "from the $label download (USB stick or a media app)"
+    get() = if (onYouTube) AppText.get(R.string.playlist_youtube, label) else AppText.get(R.string.from_download_usb_stick_or, label)
 
 /**
  * The pattern links: the cache (filesDir/patterns.json), else the bundled assets/patterns.json, else

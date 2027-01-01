@@ -34,14 +34,14 @@ data class CameraSettings(
     fun mismatches(got: CameraSettings): List<String> {
         val diffs = mutableListOf<String>()
         if (iso != null && got.iso != null && abs(iso - got.iso) > 0.5) {
-            diffs += "ISO: profile ${cfmt(iso, 0)}, now ${cfmt(got.iso, 0)}"
+            diffs += msg("kit_iso_profile_now", cfmt(iso, 0), cfmt(got.iso, 0))
         }
         if (format != null && got.format != null && format != got.format) {
-            diffs += "RAW format: profile $format, now ${got.format}"
+            diffs += msg("kit_raw_format_profile_now", format, got.format)
         }
-        if (lens != null && got.lens != null && lens != got.lens) diffs += "lens: profile $lens, now ${got.lens}"
+        if (lens != null && got.lens != null && lens != got.lens) diffs += msg("kit_lens_profile_now", lens, got.lens)
         if (aperture != null && got.aperture != null && abs(aperture - got.aperture) > 0.05) {
-            diffs += "aperture: profile f/${cfmt(aperture, 2)}, now f/${cfmt(got.aperture, 2)}"
+            diffs += msg("kit_aperture_profile_f_now_f", cfmt(aperture, 2), cfmt(got.aperture, 2))
         }
         return diffs
     }
@@ -131,8 +131,8 @@ data class CameraProfile(
     /** "Excellent" ... for the unseen-TV estimate (or the training average). */
     val accuracyWord: String
         get() {
-            val de = stats.unseen ?: stats.deAvg ?: return "Not rated"
-            return if (de < 1) "Excellent" else if (de < 2) "Very good" else if (de < 3) "Good" else "Approximate"
+            val de = stats.unseen ?: stats.deAvg ?: return msg("kit_not_rated")
+            return if (de < 1) msg("excellent") else if (de < 2) msg("very_good") else if (de < 3) msg("good") else msg("kit_approximate")
         }
 }
 

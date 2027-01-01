@@ -6,6 +6,8 @@ import tvcal.kit.Meter
 import tvcal.kit.MeterClock
 import tvcal.kit.MeterReading
 import tvcal.kit.Vec3
+import tvcal.kit.msg
+import tvcal.kit.parseMsg
 
 /**
  * The camera as a Meter for the engine: each reading is the RAW camera signal turned into XYZ with this
@@ -38,7 +40,7 @@ class CameraXYZMeter(
         val (reading, problem) = camera.measure()
         val t1 = now()
         if (reading == null) {
-            if (problem != null && problem.startsWith("Too bright")) throw MeasureError.Message(problem)
+            if (problem != null && parseMsg(problem)?.key == "too_bright_for_camera_move") throw MeasureError.Message(problem)
             // No photo (the camera was interrupted, or isn't ready): report a missed reading, after a short
             // pause so callers that keep trying don't spin.
             MeterClock.sleep(0.3)
@@ -46,11 +48,9 @@ class CameraXYZMeter(
         }
         val diffs = if (checkSettings) profile.camera.mismatches(reading.settings) else emptyList()
         if (diffs.isNotEmpty()) {
-            throw MeasureError.Message(
-                "The camera is running with different settings than its profile was trained with (" +
-                    diffs.joinToString("; ") + "). This can follow an Android update: " +
-                    "check for a newer profile in Settings."
-            )
+            // The differences as one list text of the language ("a; b; c" in English), each still a message.
+            val listed = diffs.reduceRight { d, rest -> msg("camera_settings_list", d, rest) }
+            throw MeasureError.Message(msg("the_camera_is_running_with_different", listed))
         }
         val rgb = Vec3(reading.rgb[0], reading.rgb[1], reading.rgb[2])
         val xyz = profile.xyz(rgb, panel)

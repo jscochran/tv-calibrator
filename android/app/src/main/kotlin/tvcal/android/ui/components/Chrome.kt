@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.Theme
@@ -62,7 +64,7 @@ fun NavBar(
                 Icon(
                     if (leading == NavLeading.BACK) Symbols.back else Symbols.xmark,
                     // Swift labels most sheets' X "Close"; TVSetupFlow's is "Cancel" (pass leadingLabel).
-                    contentDescription = leadingLabel ?: if (leading == NavLeading.BACK) "Back" else "Close",
+                    contentDescription = leadingLabel ?: if (leading == NavLeading.BACK) AppText.get(R.string.nav_back) else AppText.get(R.string.nav_close),
                     tint = Theme.tealBright,
                     modifier = Modifier.size(22.dp),
                 )

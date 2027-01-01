@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.unit.IntOffset
+import tvcal.android.AppText
+import tvcal.android.R
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -158,9 +160,9 @@ fun TVListView(
             ) {
                 // The headline is for a first visit; with screens saved, they come first.
                 if (tvs.isEmpty()) {
-                    Text("See it the way\nit was made.", style = Fonts.displayStyle)
+                    Text(AppText.get(R.string.see_way_was_made), style = Fonts.displayStyle)
                     Text(
-                        "Calibrate your TV’s picture with your phone as the meter.",
+                        AppText.get(R.string.calibrate_your_tvs_picture_with),
                         style = Fonts.bodyBrand.secondary(),
                     )
                 }
@@ -169,12 +171,12 @@ fun TVListView(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Your screens",
+                        AppText.get(R.string.your_screens),
                         style = Fonts.section,
                         color = Color.White,
                         modifier = Modifier.weight(1f).padding(end = 8.dp),
                     )
-                    LinkButton("Manage Screens", onClick = { managing = true }, style = Fonts.captionStrong)
+                    LinkButton(AppText.get(R.string.manage_screens), onClick = { managing = true }, style = Fonts.captionStrong)
                 }
 
                 if (tvs.isEmpty()) {
@@ -195,7 +197,7 @@ fun TVListView(
                             )
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Delete", color = Theme.red) },
+                                    text = { Text(AppText.get(R.string.action_delete), color = Theme.red) },
                                     leadingIcon = { Icon(Symbols.trash, contentDescription = null, tint = Theme.red) },
                                     onClick = {
                                         menu = false
@@ -207,9 +209,9 @@ fun TVListView(
                     }
                 }
 
-                PrimaryButton("Add a Screen", onClick = { adding = true })
+                PrimaryButton(AppText.get(R.string.add_screen), onClick = { adding = true })
                 if (tvs.none { it.isDemo }) {
-                    SecondaryButton("Try the demo, no screen needed", onClick = {
+                    SecondaryButton(AppText.get(R.string.try_demo_no_screen_needed), onClick = {
                         val tv = model.addDemoTV()
                         onOpenTV(tv.id)
                     })
@@ -217,28 +219,28 @@ fun TVListView(
 
                 ToolTile(
                     Symbols.playRectangle,
-                    "How it works",
-                    if (links.explainerURL == null) "What you need, how it works" else "The video, and what you need",
+                    AppText.get(R.string.how_works),
+                    if (links.explainerURL == null) AppText.get(R.string.what_you_need_how_works) else AppText.get(R.string.the_video_and_what_you_need),
                     Modifier.clickable { welcoming = true },
                 )
                 ToolTile(
                     Symbols.viewfinder,
-                    "Read any colour on screen",
-                    "Live meter",
+                    AppText.get(R.string.read_any_colour_screen),
+                    AppText.get(R.string.live_meter),
                     Modifier.clickable(onClick = onOpenLive),
                 )
                 ToolTile(
                     Symbols.sliders,
-                    "Settings",
-                    "Camera profile, videos",
+                    AppText.get(R.string.settings),
+                    AppText.get(R.string.camera_profile_videos),
                     Modifier.clickable(onClick = onOpenSettings),
                     boxed = false,
                 )
                 if (AppModel.isLabBuild) {
                     ToolTile(
                         Symbols.flask,
-                        "Lab mode",
-                        "Train a camera profile",
+                        AppText.get(R.string.lab_mode),
+                        AppText.get(R.string.train_a_camera_profile),
                         Modifier.clickable(onClick = onOpenLab),
                         boxed = false,
                     )
@@ -274,7 +276,7 @@ private fun HomeNavigationBar(openSettings: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "TV Calibrator",
+            AppText.get(R.string.tv_calibrator),
             style = Fonts.headlineBrand,
             color = Color.White,
             modifier = Modifier.weight(1f).semantics { heading() },
@@ -283,7 +285,7 @@ private fun HomeNavigationBar(openSettings: () -> Unit) {
             Modifier
                 .size(44.dp)
                 .clickable(onClick = openSettings)
-                .semantics { contentDescription = "Settings" },
+                .semantics { contentDescription = AppText.get(R.string.settings) },
             contentAlignment = Alignment.CenterEnd,
         ) {
             Icon(Symbols.sliders, contentDescription = null, tint = Theme.tealBright, modifier = Modifier.size(22.dp))
@@ -299,7 +301,7 @@ private fun EmptyScreensCard(video: String?, howItWorks: () -> Unit) {
         if (video != null) {
             VideoPreview(url = video, compact = true)
         } else {
-            LinkButton("New to this? See how it works", onClick = howItWorks, style = Fonts.captionStrong)
+            LinkButton(AppText.get(R.string.new_see_how_works), onClick = howItWorks, style = Fonts.captionStrong)
         }
     }
 }
@@ -319,7 +321,7 @@ private fun PlacementPanel() {
             .background(Theme.surface)
             .clearAndSetSemantics {
                 contentDescription =
-                    "Put the phone on a stand 15 to 30 centimetres from the TV, facing the centre of the screen"
+                    AppText.get(R.string.put_phone_stand_centimetres_from)
             },
     ) {
         val w = maxWidth
@@ -344,7 +346,7 @@ private fun PlacementPanel() {
             )
         }
         Text(
-            "15–30 cm · facing the centre",
+            AppText.get(R.string.cm_facing_centre),
             style = Fonts.tiny.secondary(),
             maxLines = 1,
             softWrap = false,
@@ -419,7 +421,7 @@ fun TVCard(tv: TVRecord, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tv.name, style = Fonts.bodyStrong, color = Color.White)
                 Text(
-                    if (tv.isDemo) "Demo: simulated readings" else tv.brand.label,
+                    if (tv.isDemo) AppText.get(R.string.demo_simulated_readings_2) else tv.brand.label,
                     style = Fonts.captionBrand.secondary(),
                 )
             }
@@ -458,9 +460,9 @@ private fun FormatChip(mode: SignalMode, stage: FormatStage) {
         FormatStage.NOT_STARTED -> Theme.hairline
     }
     val word = when (stage) {
-        FormatStage.DONE -> "calibrated"
-        FormatStage.STARTED -> "started"
-        FormatStage.NOT_STARTED -> "not started"
+        FormatStage.DONE -> AppText.get(R.string.calibrated)
+        FormatStage.STARTED -> AppText.get(R.string.started)
+        FormatStage.NOT_STARTED -> AppText.get(R.string.not_started)
     }
     Row(
         Modifier
@@ -561,20 +563,20 @@ private fun CameraStatusContent(profiles: ProfileService, camera: CameraMeter, m
         CameraPhase.READY -> Theme.green
     }
     val title = when (phase) {
-        CameraPhase.CHECKING -> "Checking this phone"
-        CameraPhase.UNAVAILABLE -> "Camera not available"
-        CameraPhase.SET_UP -> "Set up the camera"
-        CameraPhase.DARKNESS -> "Measure the darkness"
-        CameraPhase.STANDARD -> if (profiles.isApproximate) "Approximate profile" else "Standard profile"
-        CameraPhase.READY -> "Ready to measure"
+        CameraPhase.CHECKING -> AppText.get(R.string.checking_this_phone)
+        CameraPhase.UNAVAILABLE -> AppText.get(R.string.camera_not_available)
+        CameraPhase.SET_UP -> AppText.get(R.string.set_up_camera)
+        CameraPhase.DARKNESS -> AppText.get(R.string.measure_darkness)
+        CameraPhase.STANDARD -> if (profiles.isApproximate) AppText.get(R.string.approximate_profile) else AppText.get(R.string.standard_profile_2)
+        CameraPhase.READY -> AppText.get(R.string.ready_measure_2)
     }
     val detail = when (phase) {
-        CameraPhase.CHECKING -> "Finding the right camera profile."
-        CameraPhase.UNAVAILABLE -> if (profiles.profile == null) profiles.summary else camera.unavailableReason
-        CameraPhase.SET_UP -> "A minute, before your first reading."
-        CameraPhase.DARKNESS -> "Cover the camera to set its baseline."
-        CameraPhase.STANDARD -> "Readings approximate. You can still get started."
-        CameraPhase.READY -> "Camera set up. Place your phone on its stand."
+        CameraPhase.CHECKING -> AppText.get(R.string.finding_the_right_camera_profile)
+        CameraPhase.UNAVAILABLE -> if (profiles.profile == null) profiles.summary else AppText.text(camera.unavailableReason)
+        CameraPhase.SET_UP -> AppText.get(R.string.minute_before_your_first_reading)
+        CameraPhase.DARKNESS -> AppText.get(R.string.cover_camera_set_baseline)
+        CameraPhase.STANDARD -> AppText.get(R.string.readings_approximate_you_can_still_get)
+        CameraPhase.READY -> AppText.get(R.string.camera_set_up_place_your_phone)
     }
     /** Something for the user to do (set up, measure the darkness): the teal card. Otherwise one line. */
     val needsAction = phase == CameraPhase.SET_UP || phase == CameraPhase.DARKNESS || phase == CameraPhase.UNAVAILABLE
@@ -616,7 +618,7 @@ private fun CameraStatusContent(profiles: ProfileService, camera: CameraMeter, m
             }
             Text(title, style = Fonts.captionStrong, color = colour, maxLines = 1)
             Text(
-                if (phase == CameraPhase.STANDARD) "Readings approximate" else "phone camera",
+                if (phase == CameraPhase.STANDARD) AppText.get(R.string.readings_approximate) else AppText.get(R.string.phone_camera),
                 style = Fonts.small.secondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -653,20 +655,20 @@ fun ManageScreensView(onDismiss: () -> Unit) {
         val calibrated = counts.filter { it.second >= full }.map { it.first.label }
         val started = counts.firstOrNull { it.second > 0 }
         val progress = when {
-            calibrated.isNotEmpty() -> calibrated.joinToString(", ") + " calibrated"
-            started != null -> started.first.label + " in progress"
-            else -> "Not started"
+            calibrated.isNotEmpty() -> AppText.get(R.string.calibrated_modes, calibrated.joinToString(", "))
+            started != null -> AppText.get(R.string.mode_in_progress, started.first.label)
+            else -> AppText.get(R.string.not_started_2)
         }
-        return (if (tv.isDemo) "Demo" else tv.brand.label) + " · " + progress
+        return (if (tv.isDemo) AppText.get(R.string.demo) else tv.brand.label) + " · " + progress
     }
 
     FullScreenSheet(onDismiss = onDismiss) {
         ScreenScaffold(
-            title = "Manage Screens",
+            title = AppText.get(R.string.manage_screens),
             leading = NavLeading.CLOSE,
             onLeading = onDismiss,
             bottomBar = {
-                BottomAction { SecondaryButton("Done", onClick = onDismiss) }
+                BottomAction { SecondaryButton(AppText.get(R.string.action_done), onClick = onDismiss) }
             },
         ) {
             Box(Modifier.fillMaxSize()) {
@@ -693,12 +695,12 @@ fun ManageScreensView(onDismiss: () -> Unit) {
                         }
                     }
                     Box(Modifier.padding(vertical = 6.dp)) {
-                        SecondaryButton("Add a Screen", onClick = { adding = true })
+                        SecondaryButton(AppText.get(R.string.add_screen), onClick = { adding = true })
                     }
                 }
                 if (model.tvs.isEmpty()) {
                     Text(
-                        "No screens yet.",
+                        AppText.get(R.string.no_screens_yet),
                         style = Fonts.bodyBrand.secondary(),
                         modifier = Modifier.align(Alignment.Center),
                     )
@@ -741,7 +743,7 @@ private fun SwipeRevealDelete(onDelete: () -> Unit, content: @Composable () -> U
         Modifier
             .fillMaxWidth()
             .semantics {
-                customActions = listOf(CustomAccessibilityAction("Delete") { onDelete(); true })
+                customActions = listOf(CustomAccessibilityAction(AppText.get(R.string.action_delete)) { onDelete(); true })
             },
     ) {
         if (offset.value < 0f) {
@@ -763,7 +765,7 @@ private fun SwipeRevealDelete(onDelete: () -> Unit, content: @Composable () -> U
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(Symbols.trash, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
-                    Text("Delete", style = Fonts.captionStrong, color = Color.White, maxLines = 1, overflow = TextOverflow.Clip)
+                    Text(AppText.get(R.string.action_delete), style = Fonts.captionStrong, color = Color.White, maxLines = 1, overflow = TextOverflow.Clip)
                 }
             }
         }
@@ -817,11 +819,11 @@ private fun ManagedScreenRow(tv: TVRecord, detail: String, onEdit: () -> Unit, o
         }
         if (!tv.isDemo) {
             IconButton(onClick = onEdit, modifier = Modifier.size(44.dp)) {
-                Icon(Symbols.pencil, contentDescription = "Edit ${tv.name}", tint = Theme.tealBright, modifier = Modifier.size(21.dp))
+                Icon(Symbols.pencil, contentDescription = AppText.get(R.string.edit, tv.name), tint = Theme.tealBright, modifier = Modifier.size(21.dp))
             }
         }
         IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
-            Icon(Symbols.trash, contentDescription = "Delete ${tv.name}", tint = Theme.red, modifier = Modifier.size(21.dp))
+            Icon(Symbols.trash, contentDescription = AppText.get(R.string.delete_2, tv.name), tint = Theme.red, modifier = Modifier.size(21.dp))
         }
     }
 }
@@ -835,10 +837,10 @@ fun DeleteScreenAlert(doomed: TVRecord?, onDismiss: () -> Unit, delete: (TVRecor
     val tv = doomed ?: return
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete ${tv.name}?", style = Fonts.headlineBrand, color = Color.White) },
+        title = { Text(AppText.get(R.string.delete_3, tv.name), style = Fonts.headlineBrand, color = Color.White) },
         text = {
             Text(
-                "Delete the screen and its history. Its measurements and calibration progress are removed from this phone.",
+                AppText.get(R.string.delete_screen_history_measurements),
                 style = Fonts.bodyBrand.secondary(),
             )
         },
@@ -846,10 +848,10 @@ fun DeleteScreenAlert(doomed: TVRecord?, onDismiss: () -> Unit, delete: (TVRecor
             TextButton(onClick = {
                 delete(tv)
                 onDismiss()
-            }) { Text("Delete", style = Fonts.bodyStrong, color = Theme.red) }
+            }) { Text(AppText.get(R.string.action_delete), style = Fonts.bodyStrong, color = Theme.red) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", style = Fonts.bodyBrand, color = Theme.tealBright) }
+            TextButton(onClick = onDismiss) { Text(AppText.get(R.string.action_cancel), style = Fonts.bodyBrand, color = Theme.tealBright) }
         },
         containerColor = Theme.surface,
     )

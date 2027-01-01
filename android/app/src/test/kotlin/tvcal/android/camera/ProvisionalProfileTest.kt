@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tvcal.android.AppText
 import tvcal.kit.CameraSettings
 import tvcal.kit.ColourMath
 import tvcal.kit.Mat3
@@ -266,7 +267,7 @@ class ProvisionalProfileTest {
     @Test fun buildsTheProfile() {
         val p = ProvisionalProfile.build(handMade(), "samsung/e2q", "SM-S926U1")!!
         assertEquals("samsung/e2q", p.model)
-        assertEquals("SM-S926U1 (approximate: phone's own colour data)", p.name)
+        assertEquals("SM-S926U1 (approximate: phone's own colour data)", AppText.text(p.name))
         assertEquals(0, p.version)
         assertEquals(1, p.format)
         assertEquals(s24Settings, p.camera)

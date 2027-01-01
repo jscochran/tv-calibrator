@@ -63,7 +63,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tvcal.android.AppText
+import tvcal.android.R
 import tvcal.android.profiles.onYouTube
+import tvcal.android.storage.MenuLanguage
 import tvcal.android.ui.theme.Fonts
 import tvcal.android.ui.theme.Symbols
 import tvcal.android.ui.theme.TVCalTheme
@@ -113,7 +116,7 @@ private const val PAGE_MS = 280
 fun Walkthrough(
     pages: List<WalkPage>,
     modifier: Modifier = Modifier,
-    finishTitle: String = "Done",
+    finishTitle: String = AppText.get(R.string.action_done),
     /** The eyebrow's prefix: "Set up" gives "Set up · 5 of 6". */
     section: String? = null,
     /** Page titles: 22 pt semibold, the same as a step's title. */
@@ -146,7 +149,7 @@ fun Walkthrough(
         index -= 1
     }
 
-    PinnedAction(if (onLastPage) finishTitle else "Next", enabled = canAdvance(current)) {
+    PinnedAction(if (onLastPage) finishTitle else AppText.get(R.string.action_next), enabled = canAdvance(current)) {
         // Read the page at tap time: the host keeps the closure while the title stays the same.
         if (index >= latestPages.size - 1) latestFinish() else next()
     }
@@ -204,7 +207,7 @@ fun Walkthrough(
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (current > 0) {
-                        LinkButton("Back", onClick = { back() }, style = Fonts.bodyBrand)
+                        LinkButton(AppText.get(R.string.nav_back), onClick = { back() }, style = Fonts.bodyBrand)
                     }
                     Box(Modifier.weight(1f))
                 }
@@ -216,7 +219,7 @@ fun Walkthrough(
 private fun eyebrowFor(p: WalkPage, i: Int, count: Int, section: String?): String? {
     if (p.eyebrow != null) return p.eyebrow
     if (count <= 1) return section
-    val n = "${i + 1} of $count"
+    val n = AppText.get(R.string.page_of, i + 1, count)
     return if (section != null) "$section · $n" else n
 }
 
@@ -297,7 +300,7 @@ fun PlacementArt(modifier: Modifier = Modifier) {
             .fillMaxSize()
             .clearAndSetSemantics {
                 contentDescription =
-                    "A phone on a stand, 15 to 30 centimetres from the TV, facing the grey patch in the middle"
+                    AppText.get(R.string.phone_stand_centimetres_from_tv_2)
             },
     ) {
         // Drawn on a 325 × 160 canvas (the Figma frame) in points, scaled to fit and centred.
@@ -306,7 +309,7 @@ fun PlacementArt(modifier: Modifier = Modifier) {
         val oy = (size.height - 160f * k) / 2
         // the label, measured at its size in canvas units (Swift scales it with the rest)
         val label = measurer.measure(
-            "15–30 cm · facing the centre",
+            AppText.get(R.string.cm_facing_centre),
             labelStyle.copy(fontSize = (labelStyle.fontSize.toPx() / density).toSp()),
             maxLines = 1,
             softWrap = false,
@@ -353,13 +356,13 @@ fun PlacementArt(modifier: Modifier = Modifier) {
 @Composable
 fun DarkRoomArt(modifier: Modifier = Modifier) {
     Row(
-        modifier.clearAndSetSemantics { contentDescription = "Lights off, TV on, 20–30 min" },
+        modifier.clearAndSetSemantics { contentDescription = AppText.get(R.string.lights_off_tv_on_20_30) },
         horizontalArrangement = Arrangement.spacedBy(30.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        DarkRoomItem(Symbols.lightbulbSlash, "Lights off")
-        DarkRoomItem(Symbols.tv, "TV on")
-        DarkRoomItem(Symbols.timer, "20–30 min")
+        DarkRoomItem(Symbols.lightbulbSlash, AppText.get(R.string.lights_off))
+        DarkRoomItem(Symbols.tv, AppText.get(R.string.tv_on))
+        DarkRoomItem(Symbols.timer, AppText.get(R.string.min))
     }
 }
 
@@ -376,7 +379,7 @@ private fun DarkRoomItem(symbol: ImageVector, label: String) {
 /** The four formats, in the order to calibrate them, with [current] highlighted. */
 @Composable
 fun FormatOrderArt(current: SignalMode, modifier: Modifier = Modifier) {
-    val description = "Calibrate in order: SDR, HDR10, HDR10+, Dolby Vision. Now: ${current.label}"
+    val description = AppText.get(R.string.calibrate_order_sdr_hdr10_hdr10, current.label)
     Column(
         modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -412,7 +415,7 @@ fun FormatOrderArt(current: SignalMode, modifier: Modifier = Modifier) {
                         )
                     }
                     Text(
-                        if (m.onYouTube) "YouTube" else "USB file",
+                        if (m.onYouTube) AppText.get(R.string.youtube) else AppText.get(R.string.usb_file),
                         style = Fonts.micro.secondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -429,7 +432,7 @@ fun FormatOrderArt(current: SignalMode, modifier: Modifier = Modifier) {
             }
         }
         Text(
-            "Each format has its own picture settings on the TV",
+            AppText.get(R.string.each_format_has_own_picture),
             Modifier.padding(horizontal = 16.dp),
             style = Fonts.small.secondary(),
             textAlign = TextAlign.Center,
@@ -456,10 +459,13 @@ private fun DrawScope.drawArtTV(tv: Rect) {
 /** Swift `CGRect.insetBy(dx:dy:)`. */
 private fun Rect.insetBy(dx: Float, dy: Float): Rect = Rect(left + dx, top + dy, right - dx, bottom - dy)
 
-/** A white-balance menu on the TV: R, G, B sliders for 2-point ([points] <= 3), or one slider per point. */
+/**
+ * A white-balance menu on the TV: R, G, B sliders for 2-point ([points] <= 3), or one slider per point. [names]:
+ * how the TV's sliders are named in its description.
+ */
 @Composable
-fun WhiteBalanceArt(points: Int, modifier: Modifier = Modifier) {
-    val description = if (points <= 3) "Red, green and blue sliders" else "$points sliders"
+fun WhiteBalanceArt(points: Int, names: MenuLanguage, modifier: Modifier = Modifier) {
+    val description = if (points <= 3) AppText.name(names, R.string.red_green_blue_sliders) else AppText.get(R.string.points_sliders, points)
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { contentDescription = description }) {
         val u = density
         val tv = artTVRect()
@@ -492,9 +498,12 @@ fun WhiteBalanceArt(points: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** A colour menu on the TV: three slider rows (H/S/B or R/G/B), or "No colour sliders" when OFF. */
+/**
+ * A colour menu on the TV: three slider rows (H/S/B or R/G/B), or "No colour sliders" when OFF. [names]: how the
+ * TV's sliders are named in its description.
+ */
 @Composable
-fun ColourMenuArt(menu: ColourMenu, modifier: Modifier = Modifier) {
+fun ColourMenuArt(menu: ColourMenu, names: MenuLanguage, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val labels = when (menu) {
         ColourMenu.HSL -> listOf("H", "S", "B")
@@ -502,9 +511,9 @@ fun ColourMenuArt(menu: ColourMenu, modifier: Modifier = Modifier) {
         ColourMenu.OFF -> emptyList()
     }
     val description = when (menu) {
-        ColourMenu.OFF -> "No colour menu"
-        ColourMenu.HSL -> "Hue, saturation and brightness sliders"
-        ColourMenu.RGB_SLIDERS -> "Red, green and blue sliders"
+        ColourMenu.OFF -> AppText.get(R.string.no_colour_menu)
+        ColourMenu.HSL -> AppText.name(names, R.string.hue_saturation_brightness_sliders)
+        ColourMenu.RGB_SLIDERS -> AppText.name(names, R.string.red_green_blue_sliders)
     }
     val emptyStyle = Fonts.tiny.secondary()
     val labelStyle = Fonts.micro
@@ -513,7 +522,7 @@ fun ColourMenuArt(menu: ColourMenu, modifier: Modifier = Modifier) {
         val tv = artTVRect()
         drawArtTV(tv)
         if (menu == ColourMenu.OFF) {
-            val t = measurer.measure("No colour sliders", emptyStyle)
+            val t = measurer.measure(AppText.get(R.string.no_colour_sliders), emptyStyle)
             drawText(t, topLeft = Offset(tv.center.x - t.size.width / 2f, tv.center.y - t.size.height / 2f))
             return@Canvas
         }
@@ -553,8 +562,8 @@ private fun WalkArtPreview() {
             WalkArtPanel(height = 120.dp) { DarkRoomArt() }
             WalkArtPanel(height = 120.dp) { FormatOrderArt(SignalMode.HDR10) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { WhiteBalanceArt(20, Modifier.fillMaxSize()) }
-                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { ColourMenuArt(ColourMenu.HSL, Modifier.fillMaxSize()) }
+                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { WhiteBalanceArt(20, MenuLanguage.ENGLISH, Modifier.fillMaxSize()) }
+                WalkArtPanel(Modifier.weight(1f), height = 110.dp) { ColourMenuArt(ColourMenu.HSL, MenuLanguage.ENGLISH, Modifier.fillMaxSize()) }
             }
         }
     }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_default_computer_name">내 컴퓨터</string>
+    <string name="lab_couldnt_reach_computer">컴퓨터에 연결하지 못했어요. 컴퓨터에서 TV Calibrator가 열려 있고 두 기기가 같은 Wi-Fi에 연결되어 있는지 확인하세요.</string>
+    <string name="lab_computer_didnt_accept_code">컴퓨터가 코드를 수락하지 않았어요.</string>
+    <string name="lab_bad_address">주소가 올바르지 않은 것 같아요.</string>
+    <string name="lab_no_answer_computer">%1$s:%2$s에서 응답이 없어요. 컴퓨터의 방화벽과 두 기기가 같은 Wi-Fi에 연결되어 있는지 확인하세요.</string>
+    <string name="net_could_not_connect">서버에 연결하지 못했어요.</string>
+    <string name="net_hostname_not_found">지정한 호스트 이름의 서버를 찾지 못했어요.</string>
+    <string name="lab_computer_instructions">컴퓨터에서 TV Calibrator(랩 도구)를 열고 Pro tools를 켠 다음, 각 TV에서 “Train phone profiles”를 사용하세요(TV가 많을수록 처음 보는 TV에 대한 프로필 정확도가 높아져요). 그런 다음 Camera profiles에서 프로필을 내보내고 build_catalog.py로 게시하세요.</string>
+    <string name="lab_camera_section">카메라</string>
+    <string name="lab_camera_ready">카메라 준비됨</string>
+    <string name="lab_start_camera_first">먼저 카메라를 시작하고 어둠을 측정하세요.</string>
+    <string name="lab_measure_darkness_button">어둠 측정(렌즈 가리기)</string>
+    <string name="lab_computer_section">컴퓨터</string>
+    <string name="lab_paired_with">페어링된 기기</string>
+    <string name="lab_connected">연결됨</string>
+    <string name="lab_not_reachable">연결할 수 없음</string>
+    <string name="lab_status">상태</string>
+    <string name="lab_readings_sent">전송한 측정값</string>
+    <string name="lab_forget_computer">이 컴퓨터 페어링 해제</string>
+    <string name="lab_computers_nearby">주변 컴퓨터</string>
+    <string name="looking_for_tv_calibrator_your">Wi-Fi에서 TV Calibrator를 찾는 중…</string>
+    <string name="lab_type_address_label">또는 컴퓨터 주소 입력</string>
+    <string name="lab_address_placeholder">예: 10.0.1.67 또는 10.0.1.67:8766</string>
+    <string name="lab_pairing_sidebar_hint">페어링 코드와 컴퓨터 주소는 랩 도구 사이드바의 Phones에 있어요. Windows 컴퓨터는 주변 목록에 나타나지 않으니 주소를 직접 입력하세요.</string>
+    <string name="lab_pair_with">%1$s과(와) 페어링</string>
+    <string name="lab_code_placeholder">4자리 코드</string>
+    <string name="lab_pair">페어링</string>
+    <string name="lab_pairing">페어링 중…</string>
+    <string name="lab_couldnt_read_file">해당 파일을 읽지 못했어요.</string>
+    <string name="lab_test_profile">프로필 테스트</string>
+    <string name="lab_import_profile">프로필 파일 가져오기…</string>
+    <string name="lab_stop_using_imported_profile">가져온 프로필 사용 중지</string>
+    <string name="lab_profile_export_hint">게시하기 전에 랩 도구(Camera profiles › Export)에서 내보낸 프로필이에요.</string>
+</resources>

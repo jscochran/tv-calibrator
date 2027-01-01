@@ -9,7 +9,7 @@
     <string name="tvcode_gain_else_in_language">Ganho (Gain)</string>
     <string name="tvcode_offset_sony_in_language">Polarização (Bias)</string>
     <string name="tvcode_offset_panasonic_in_language">Corte (Cutoff)</string>
-    <string name="tvcode_offset_else_in_language">Deslocamento (Offset)</string>
+    <string name="tvcode_offset_else_in_language">Offset</string>
     <string name="tvcode_wb_samsung_in_language">Imagem › Configurações especializadas › Balanço de branco › 2 pontos (Picture › Expert Settings › White Balance › 2 Point)</string>
     <string name="tvcode_wb_sony_in_language">Imagem › Configurações avançadas › Cor › Balanço de branco (Picture › Advanced settings › Colour › White balance)</string>
     <string name="tvcode_wb_hisense_in_language">Imagem › Configurações do modo de imagem › Balanço de branco (Picture › Picture Mode Settings › White Balance)</string>
